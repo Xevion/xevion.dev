@@ -29,8 +29,8 @@
   });
 
   // Reading scrim: keeps the dot/cloud field off the 1040px reading column and
-  // lets it show through the side margins. Below `md` the column fills the
-  // screen, so the veil is near-solid with a thin falloff at the edges.
+  // lets it show through the side margins, never less than a 32px edge strip.
+  // Below `md` the veil is near-solid with a thin falloff at the edges.
   const scrimClass = css({
     position: "fixed",
     inset: "0",
@@ -44,10 +44,10 @@
     },
     md: {
       background:
-        "linear-gradient(90deg, rgba(255,255,255,0) calc(50% - 640px), rgba(255,255,255,.85) calc(50% - 560px), rgba(255,255,255,.96) calc(50% - 520px), rgba(255,255,255,.96) calc(50% + 520px), rgba(255,255,255,.85) calc(50% + 560px), rgba(255,255,255,0) calc(50% + 640px))",
+        "linear-gradient(90deg, rgba(255,255,255,0) max(0px, 50% - 640px), rgba(255,255,255,.85) max(16px, 50% - 560px), rgba(255,255,255,.96) max(32px, 50% - 520px), rgba(255,255,255,.96) min(100% - 32px, 50% + 520px), rgba(255,255,255,.85) min(100% - 16px, 50% + 560px), rgba(255,255,255,0) min(100%, 50% + 640px))",
       _dark: {
         background:
-          "linear-gradient(90deg, rgba(0,0,0,0) calc(50% - 640px), rgba(0,0,0,.85) calc(50% - 560px), rgba(0,0,0,.96) calc(50% - 520px), rgba(0,0,0,.96) calc(50% + 520px), rgba(0,0,0,.85) calc(50% + 560px), rgba(0,0,0,0) calc(50% + 640px))",
+          "linear-gradient(90deg, rgba(0,0,0,0) max(0px, 50% - 640px), rgba(0,0,0,.85) max(16px, 50% - 560px), rgba(0,0,0,.96) max(32px, 50% - 520px), rgba(0,0,0,.96) min(100% - 32px, 50% + 520px), rgba(0,0,0,.85) min(100% - 16px, 50% + 560px), rgba(0,0,0,0) min(100%, 50% + 640px))",
       },
     },
   });
