@@ -216,7 +216,7 @@
     top: 14px;
     left: 15px;
     right: 15px;
-    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity var(--durations-base) var(--easings-standard);
   }
   .rd-term-overlay.fading {
     opacity: 0;

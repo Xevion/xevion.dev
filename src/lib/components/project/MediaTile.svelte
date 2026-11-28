@@ -35,7 +35,7 @@
     objectFit: "cover",
     "&[data-pending]": { opacity: "0" },
     "&[data-reveal]": {
-      transition: "opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+      transition: "opacity {durations.base} {easings.standard}",
       _motionReduce: { transition: "none" },
     },
   });
@@ -76,7 +76,7 @@
           bg: "transparent",
           border: "none",
           cursor: "pointer",
-          transition: "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "background-color {durations.fast} {easings.standard}",
           _hover: { bg: "rgba(24,24,27,.05)" },
           _motionReduce: { transition: "none" },
         })}

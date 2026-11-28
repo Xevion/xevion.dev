@@ -26,7 +26,7 @@
       color: "text.secondary",
       textDecoration: "none",
       cursor: "pointer",
-      transition: "color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      transition: "color {durations.fast} {easings.standard}",
       _hover: {
         color: "text.primary",
         _motionSafe: { "& svg": { transform: "translateX(-2px)" } },
@@ -39,7 +39,7 @@
       class={css({
         w: "18px",
         h: "18px",
-        transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+        transition: "transform {durations.fast} {easings.standard}",
         _motionReduce: { transition: "none" },
       })}
     />

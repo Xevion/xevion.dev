@@ -54,8 +54,11 @@
       fontWeight: "500",
       cursor: "pointer",
       textDecoration: "none",
-      transition: "background-color .15s ease",
+      transition:
+        "background-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
       _hover: { bg: "bg.secondary", _dark: { bg: "zinc.800" } },
+      _active: { transform: "scale(.98)" },
+      _motionReduce: { transition: "none", _active: { transform: "none" } },
       md: {
         flexDirection: "row",
         gap: "8px",

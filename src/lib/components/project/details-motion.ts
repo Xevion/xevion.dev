@@ -1,4 +1,4 @@
-import { DURATION_BASE, EASING, prefersReducedMotion } from "./motion.ts";
+import { DURATION_BASE, EASING, prefersReducedMotion } from "#lib/motion.ts";
 
 interface Run {
   animations: Animation[];

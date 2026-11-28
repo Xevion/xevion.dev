@@ -2,7 +2,7 @@
   import { css, cx } from "#styled-system/css";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
-  import { DURATION_FAST, motionMs } from "./motion.ts";
+  import { DURATION_FAST, motionMs } from "#lib/motion.ts";
   import IconExpand from "~icons/lucide/maximize-2";
   import IconVolumeOff from "~icons/lucide/volume-x";
   import IconVolumeOn from "~icons/lucide/volume-2";
@@ -66,7 +66,7 @@
     cursor: "pointer",
     border: "none",
     transition:
-      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "background-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
     _active: { transform: "scale(0.94)" },
     _motionReduce: { transition: "none", _active: { transform: "none" } },
   });

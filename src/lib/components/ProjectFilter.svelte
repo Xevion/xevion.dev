@@ -58,8 +58,11 @@
           overflow: "hidden",
           textOverflow: "ellipsis",
           cursor: "pointer",
-          transition: "background-color .15s ease, border-color .15s ease",
+          transition:
+            "background-color {durations.fast} {easings.standard}, border-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
           _hover: { bg: "bg.secondary", _dark: { bg: "zinc.800" } },
+          _active: { transform: "scale(.97)" },
+          _motionReduce: { transition: "none", _active: { transform: "none" } },
           md: { h: "32px", px: "12px" },
         },
         on && {
@@ -100,61 +103,86 @@
     <IconSearch class={css({ w: "20px", h: "20px" })} aria-hidden="true" />
   </button>
 
-  <label
-    class={css(
-      {
-        order: "3",
-        flexBasis: "100%",
-        display: "none",
-        alignItems: "center",
-        gap: "8px",
-        h: "44px",
-        mt: "4px",
-        mr: "12px",
-        px: "12px",
-        rounded: "12px",
-        borderWidth: "1px",
-        borderColor: "border",
-        bg: "surface",
-        color: "text.tertiary",
-        cursor: "text",
-        _focusWithin: { borderColor: "text.tertiary" },
-        md: {
-          order: "0",
-          display: "flex",
-          flexBasis: "auto",
-          w: "280px",
-          h: "40px",
-          mt: "0",
-          mr: "0",
-          rounded: "8px",
-        },
+  <!-- Visibility flips at once on open so the input can take focus, and only after the fade on close. -->
+  <div
+    class={css({
+      order: "3",
+      flexBasis: "100%",
+      display: "grid",
+      gridTemplateRows: "0fr",
+      opacity: "0",
+      visibility: "hidden",
+      transition:
+        "grid-template-rows {durations.base} {easings.standard}, opacity {durations.base} {easings.standard}, visibility 0s linear {durations.base}",
+      _motionReduce: { transition: "none" },
+      md: {
+        order: "0",
+        display: "contents",
+        opacity: "1",
+        visibility: "visible",
       },
-      fieldVisible && { display: "flex" },
-    )}
+    })}
+    style:grid-template-rows={fieldVisible ? "1fr" : undefined}
+    style:opacity={fieldVisible ? "1" : undefined}
+    style:visibility={fieldVisible ? "visible" : undefined}
+    style:transition-delay={fieldVisible ? "0s" : undefined}
   >
-    <IconSearch
-      class={css({ w: "16px", h: "16px", flexShrink: "0" })}
-      aria-hidden="true"
-    />
-    <input
-      bind:this={input}
-      bind:value={query}
-      type="search"
-      placeholder="Search"
-      aria-label="Search projects"
+    <div
       class={css({
-        w: "full",
-        minW: "0",
-        bg: "transparent",
-        color: "text.primary",
-        fontFamily: "schibsted",
-        textStyle: "type.ui",
-        outline: "none",
-        _placeholder: { color: "text.tertiary" },
+        minH: "0",
+        overflow: "hidden",
+        md: { display: "contents" },
       })}
-    />
-  </label>
+    >
+      <label
+        class={css({
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          h: "44px",
+          mt: "4px",
+          mr: "12px",
+          px: "12px",
+          rounded: "12px",
+          borderWidth: "1px",
+          borderColor: "border",
+          bg: "surface",
+          color: "text.tertiary",
+          cursor: "text",
+          _focusWithin: { borderColor: "text.tertiary" },
+          md: {
+            w: "280px",
+            h: "40px",
+            mt: "0",
+            mr: "0",
+            rounded: "8px",
+          },
+        })}
+      >
+        <IconSearch
+          class={css({ w: "16px", h: "16px", flexShrink: "0" })}
+          aria-hidden="true"
+        />
+        <input
+          bind:this={input}
+          bind:value={query}
+          type="search"
+          placeholder="Search"
+          aria-label="Search projects"
+          class={css({
+            w: "full",
+            minW: "0",
+            bg: "transparent",
+            color: "text.primary",
+            fontFamily: "schibsted",
+            textStyle: "type.ui",
+            outline: "none",
+            _placeholder: { color: "text.tertiary" },
+          })}
+        />
+      </label>
+    </div>
+  </div>
 </div>
 
 <div

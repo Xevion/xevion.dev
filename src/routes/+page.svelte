@@ -18,6 +18,7 @@
     focusRing,
     outlineButton,
   } from "#lib/components/home/styles.ts";
+  import { motionMs } from "#lib/motion.ts";
   import { featuredSlugs } from "#lib/project-display.ts";
   import { homepageJsonLdScript } from "#lib/structured-data.ts";
   import type { PageData } from "./$types";
@@ -70,11 +71,12 @@
   const counts = $derived(tagCounts(projects));
   const facets = $derived(topTagNames(counts, FACET_COUNT));
 
-  function motionMs(ms: number) {
-    return typeof matchMedia === "function" &&
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : ms;
+  let staggerFrom = $state<number | null>(null);
+
+  function revealAll() {
+    staggerFrom = INITIAL_ROWS;
+    showAll = true;
+    setTimeout(() => (staggerFrom = null), 600);
   }
 
   function toggleFacet(name: string) {
@@ -155,10 +157,16 @@
           },
         })}
       >
-        {#each visibleRows as project (project.slug)}
+        {#each visibleRows as project, i (project.slug)}
           <li
             animate:flip={{ duration: motionMs(200) }}
-            in:fade={{ duration: motionMs(150) }}
+            in:fade={{
+              duration: motionMs(150),
+              delay:
+                staggerFrom !== null && i >= staggerFrom
+                  ? motionMs(Math.min((i - staggerFrom) * 15, 200))
+                  : 0,
+            }}
             out:fade={{ duration: motionMs(100) }}
             class={css({
               borderBottomWidth: "1px",
@@ -176,6 +184,8 @@
 
       {#if matches.length === 0}
         <div
+          in:fade={{ duration: motionMs(150) }}
+          out:fade={{ duration: motionMs(100) }}
           class={css({
             display: "flex",
             flexDirection: "column",
@@ -199,6 +209,8 @@
         </div>
       {:else if !showAll && rows.length > INITIAL_ROWS}
         <div
+          in:fade={{ duration: motionMs(150) }}
+          out:fade={{ duration: motionMs(100) }}
           class={css({
             p: "20px",
             md: {
@@ -216,7 +228,7 @@
               outlineButton,
               css({ w: "full", md: { w: "auto" } }),
             )}
-            onclick={() => (showAll = true)}
+            onclick={revealAll}
           >
             Show {rows.length - INITIAL_ROWS} more
           </button>

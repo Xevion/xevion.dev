@@ -85,6 +85,13 @@ export default defineConfig({
             err: { value: "#e0664f" },
           },
         },
+        durations: {
+          fast: { value: "150ms" },
+          base: { value: "220ms" },
+        },
+        easings: {
+          standard: { value: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        },
         fonts: {
           inter: { value: '"Inter Variable", sans-serif' },
           hanken: { value: '"Hanken Grotesk", sans-serif' },
@@ -485,7 +492,7 @@ export default defineConfig({
             "& .rd-anchor": {
               color: "inherit",
               textDecoration: "none",
-              transition: "color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: "color {durations.fast} {easings.standard}",
               _motionReduce: { transition: "none" },
             },
             "& .rd-anchor:hover": { color: "var(--accent)" },
@@ -497,7 +504,7 @@ export default defineConfig({
               textDecorationThickness: "1.5px",
               textUnderlineOffset: "3px",
               transition:
-                "text-decoration-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+                "text-decoration-color {durations.fast} {easings.standard}",
               _motionReduce: { transition: "none" },
               _hover: { textDecorationColor: "var(--accent)" },
             },
@@ -621,7 +628,7 @@ export default defineConfig({
               visibility: "hidden",
               transform: "translateY(-2px)",
               transition:
-                "opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1), visibility 150ms",
+                "opacity {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}, visibility {durations.fast}",
               _motionReduce: { transition: "none" },
               pointerEvents: "none",
               _dark: { bg: "zinc.100", color: "zinc.900" },
@@ -727,7 +734,7 @@ export default defineConfig({
                 display: "inline-block",
                 color: "var(--accent)",
                 fontWeight: "700",
-                transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                transition: "transform {durations.base} {easings.standard}",
                 _motionReduce: { transition: "none" },
               },
               "&[open] > summary::before": { transform: "rotate(90deg)" },
@@ -744,7 +751,7 @@ export default defineConfig({
                   overflow: "clip",
                   opacity: "0",
                   transition:
-                    "block-size 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), content-visibility 220ms allow-discrete",
+                    "block-size {durations.base} {easings.standard}, opacity {durations.base} {easings.standard}, content-visibility {durations.base} allow-discrete",
                   _motionReduce: { transition: "none" },
                 },
                 "&[open]::details-content": {
@@ -910,17 +917,21 @@ export default defineConfig({
       {
         animation: "none",
       },
-    // Page content transition
-    "::view-transition-old(page-content)": {
-      animation: "vt-slide-to-left 250ms cubic-bezier(0.4, 0, 0.2, 1) both",
+    "@media (prefers-reduced-motion: reduce)": {
+      "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)":
+        { animation: "none" },
     },
-    "::view-transition-new(page-content)": {
-      animation: "vt-slide-from-right 250ms cubic-bezier(0.4, 0, 0.2, 1) both",
-    },
-    // Index ↔ detail "morph": the opening card's cover + title fly into the
-    // detail hero + h1. Each named element forms its own transition group that
-    // animates independently of the page-content slide.
     "@media (prefers-reduced-motion: no-preference)": {
+      // Page content slides between routes.
+      "::view-transition-old(page-content)": {
+        animation: "vt-slide-to-left 250ms cubic-bezier(0.4, 0, 0.2, 1) both",
+      },
+      "::view-transition-new(page-content)": {
+        animation:
+          "vt-slide-from-right 250ms cubic-bezier(0.4, 0, 0.2, 1) both",
+      },
+      // Index to detail "morph": the opening card's cover and title fly into the
+      // detail cover and h1, each as its own group, independent of the slide.
       "::view-transition-group(project-cover), ::view-transition-group(project-title)":
         {
           animationDuration: "520ms",

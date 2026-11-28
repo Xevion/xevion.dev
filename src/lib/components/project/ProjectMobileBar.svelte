@@ -34,7 +34,7 @@
     rounded: "12px",
     textDecoration: "none",
     cursor: "pointer",
-    transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+    transition: "transform {durations.fast} {easings.standard}",
     _active: { transform: "scale(0.94)" },
     _motionReduce: { transition: "none", _active: { transform: "none" } },
   });
@@ -51,7 +51,7 @@
     zIndex: "40",
     pointerEvents: "none",
     transition:
-      "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms",
+      "transform {durations.base} {easings.standard}, opacity {durations.base} {easings.standard}, visibility {durations.base}",
     _motionReduce: { transition: "none" },
   })}
   style={hidden
@@ -94,7 +94,7 @@
           textStyle: "type.ui",
           fontWeight: "500",
           cursor: "pointer",
-          transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: "transform {durations.fast} {easings.standard}",
           _active: { transform: "scale(0.98)" },
           _motionReduce: { transition: "none", _active: { transform: "none" } },
         })}

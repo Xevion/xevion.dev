@@ -45,7 +45,7 @@
     textDecoration: "none",
     cursor: "pointer",
     transition:
-      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "background-color {durations.fast} {easings.standard}, border-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
     _active: { transform: "scale(0.98)" },
     _motionReduce: { transition: "none", _active: { transform: "none" } },
   });

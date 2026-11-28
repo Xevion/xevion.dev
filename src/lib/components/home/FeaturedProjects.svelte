@@ -21,7 +21,9 @@
         w: "6px",
         rounded: "3px",
         bg: "zinc.300",
-        transition: "width .2s ease, background-color .2s ease",
+        transition:
+          "width {durations.base} {easings.standard}, background-color {durations.base} {easings.standard}",
+        _motionReduce: { transition: "none" },
         _dark: { bg: "zinc.700" },
       },
       on && { w: "18px", bg: "text.primary", _dark: { bg: "text.primary" } },

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
   import type { TocItem } from "#lib/tiptap/render.server.ts";
-  import { prefersReducedMotion } from "./motion.ts";
+  import { prefersReducedMotion } from "#lib/motion.ts";
 
   // Mobile contents sheet built on a native <dialog> (showModal), matching
   // Lightbox: top layer, focus trap, Esc-to-close and an inert background for
@@ -50,7 +50,7 @@
     borderColor: "transparent",
     cursor: "pointer",
     transition:
-      "color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "color {durations.fast} {easings.standard}, background-color {durations.fast} {easings.standard}, border-color {durations.fast} {easings.standard}",
     _hover: { color: "text.primary" },
     _active: { bg: "surface.secondary" },
     _motionReduce: { transition: "none" },
@@ -124,9 +124,9 @@
     overflow-y: auto;
     transform: translateY(100%);
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
-      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
+      transform var(--durations-base) var(--easings-standard),
+      overlay var(--durations-base) var(--easings-standard) allow-discrete,
+      display var(--durations-base) var(--easings-standard) allow-discrete;
   }
   :global(dialog.rd-toc-sheet[open]) {
     transform: translateY(0);
@@ -140,9 +140,9 @@
     background: rgba(9, 9, 11, 0.55);
     opacity: 0;
     transition:
-      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
-      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
+      opacity var(--durations-base) var(--easings-standard),
+      overlay var(--durations-base) var(--easings-standard) allow-discrete,
+      display var(--durations-base) var(--easings-standard) allow-discrete;
   }
   :global(dialog.rd-toc-sheet[open]::backdrop) {
     opacity: 1;

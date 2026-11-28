@@ -91,8 +91,9 @@
 
   const themeIconBase = css({
     color: "zinc.600",
-    transition: "all",
-    transitionDuration: "300ms",
+    transition:
+      "transform {durations.base} {easings.standard}, opacity {durations.base} {easings.standard}",
+    _motionReduce: { transition: "none" },
     _dark: { color: "zinc.400" },
   });
 </script>

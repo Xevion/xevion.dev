@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { css } from "#styled-system/css";
-  import { DURATION_FAST, motionMs } from "./motion.ts";
+  import { DURATION_FAST, motionMs } from "#lib/motion.ts";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import IconClose from "~icons/lucide/x";
   import IconPrev from "~icons/lucide/chevron-left";
@@ -68,7 +68,7 @@
     border: "none",
     cursor: "pointer",
     transition:
-      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "background-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
     _hover: { bg: "overlay.controlHover" },
     _active: { transform: "translateY(-50%) scale(0.94)" },
     _motionReduce: {
@@ -107,7 +107,7 @@
         border: "none",
         cursor: "pointer",
         transition:
-          "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+          "background-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
         _hover: { bg: "overlay.controlHover" },
         _active: { transform: "scale(0.94)" },
         _motionReduce: { transition: "none", _active: { transform: "none" } },
@@ -216,10 +216,10 @@
     opacity: 0;
     transform: scale(0.97);
     transition:
-      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
-      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
+      opacity var(--durations-base) var(--easings-standard),
+      transform var(--durations-base) var(--easings-standard),
+      overlay var(--durations-base) var(--easings-standard) allow-discrete,
+      display var(--durations-base) var(--easings-standard) allow-discrete;
   }
   :global(dialog.rd-lightbox[open]) {
     display: flex;
@@ -238,9 +238,9 @@
     background: rgba(9, 9, 11, 0.9);
     opacity: 0;
     transition:
-      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
-      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
+      opacity var(--durations-base) var(--easings-standard),
+      overlay var(--durations-base) var(--easings-standard) allow-discrete,
+      display var(--durations-base) var(--easings-standard) allow-discrete;
   }
   :global(dialog.rd-lightbox[open]::backdrop) {
     opacity: 1;

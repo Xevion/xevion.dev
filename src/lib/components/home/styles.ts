@@ -28,7 +28,10 @@ export const outlineButton = css({
   whiteSpace: "nowrap",
   cursor: "pointer",
   textDecoration: "none",
-  transition: "background-color .15s ease",
+  transition:
+    "background-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
+  _active: { transform: "scale(.98)" },
+  _motionReduce: { transition: "none", _active: { transform: "none" } },
   _hover: { bg: "bg.secondary", _dark: { bg: "zinc.800" } },
   md: { h: "40px", rounded: "8px" },
 });
@@ -48,7 +51,10 @@ export const ghostButton = css({
   whiteSpace: "nowrap",
   cursor: "pointer",
   textDecoration: "none",
-  transition: "background-color .15s ease, color .15s ease",
+  transition:
+    "background-color {durations.fast} {easings.standard}, color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
+  _active: { transform: "scale(.98)" },
+  _motionReduce: { transition: "none", _active: { transform: "none" } },
   _hover: {
     bg: "bg.secondary",
     color: "text.primary",
@@ -68,7 +74,10 @@ export const ghostIconButton = css({
   rounded: "12px",
   color: "text.secondary",
   cursor: "pointer",
-  transition: "background-color .15s ease, color .15s ease",
+  transition:
+    "background-color {durations.fast} {easings.standard}, color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
+  _active: { transform: "scale(.94)" },
+  _motionReduce: { transition: "none", _active: { transform: "none" } },
   _hover: {
     bg: "bg.secondary",
     color: "text.primary",

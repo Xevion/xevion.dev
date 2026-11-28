@@ -42,8 +42,23 @@
       overflow: "hidden",
       cursor: "pointer",
       textDecoration: "none",
-      transition: "border-color .15s ease, opacity .2s ease",
-      _hover: { borderColor: "zinc.300", _dark: { borderColor: "zinc.600" } },
+      transition:
+        "border-color {durations.fast} {easings.standard}, opacity {durations.base} {easings.standard}, transform {durations.fast} {easings.standard}",
+      _hover: {
+        borderColor: "zinc.300",
+        _dark: { borderColor: "zinc.600" },
+        "& img": { transform: "scale(1.02)" },
+      },
+      _active: { transform: "scale(.99)" },
+      "& img": {
+        transition: "transform {durations.base} {easings.standard}",
+      },
+      _motionReduce: {
+        transition: "none",
+        _active: { transform: "none" },
+        "& img": { transition: "none" },
+        _hover: { "& img": { transform: "none" } },
+      },
     }),
     dimmed && css({ opacity: "0.35" }),
     className,

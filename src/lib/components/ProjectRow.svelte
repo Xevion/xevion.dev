@@ -41,7 +41,9 @@
       color: "text.primary",
       cursor: "pointer",
       textDecoration: "none",
-      transition: "background-color .15s ease",
+      transition: "background-color {durations.fast} {easings.standard}",
+      _active: { bg: "bg.secondary", _dark: { bg: "zinc.900" } },
+      _motionReduce: { transition: "none" },
       md: {
         gridTemplateColumns: "44px minmax(0, 1fr) 180px 96px",
         gridTemplateAreas: '"thumb title stack date" "thumb desc stack date"',
