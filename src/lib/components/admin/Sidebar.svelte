@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css, cva, cx } from "styled-system/css";
-  import { flex, hstack } from "styled-system/patterns";
+  import { css, cva, cx } from "#styled-system/css";
+  import { flex, hstack } from "#styled-system/patterns";
   import { page } from "$app/state";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import { iconSm, iconMd } from "#lib/styles/admin.ts";

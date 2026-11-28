@@ -8,8 +8,8 @@
   import type { ApiSiteSettings } from "#lib/bindings/index.ts";
 
   const logger = getLogger(["admin", "settings"]);
-  import { css, cx } from "styled-system/css";
-  import { flex, hstack, grid } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { flex, hstack, grid } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

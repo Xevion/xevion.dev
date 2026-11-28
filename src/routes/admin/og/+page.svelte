@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { css } from "styled-system/css";
-  import { hstack } from "styled-system/patterns";
+  import { css } from "#styled-system/css";
+  import { hstack } from "#styled-system/patterns";
   import { page } from "$app/state";
   import {
     adminCardClass,

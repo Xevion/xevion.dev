@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import type { ApiRelatedProject } from "#lib/bindings/index.ts";
   import ProjectCover from "#lib/components/ProjectCover.svelte";
   import { resolveAccent } from "#lib/project-display.ts";

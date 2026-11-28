@@ -193,8 +193,8 @@ Values that depend on the clock (relative ages) take an injectable `now` seeded 
 
 Styling is PandaCSS. Never use Tailwind classes.
 
-- Write styles with `css()` from `styled-system/css`; compose and merge with `cx()`. Layout helpers come from `styled-system/patterns` (`center`, `stack`, ...).
-- Variant components use recipes from `styled-system/recipes` (see `src/lib/components/admin/Button.svelte`). Recipes used through wrapper components must declare `staticCss` for their variants, or only the defaults are emitted.
+- Write styles with `css()` from `#styled-system/css`; compose and merge with `cx()`. Layout helpers come from `#styled-system/patterns` (`center`, `stack`, ...).
+- Variant components use recipes from `#styled-system/recipes` (see `src/lib/components/admin/Button.svelte`). Recipes used through wrapper components must declare `staticCss` for their variants, or only the defaults are emitted.
 - Tokens and recipes are configured in `panda.config.ts`. Run `panda codegen` after changing it; `styled-system/` is generated.
 - Dark mode uses the `_dark` condition: `css({ borderColor: "zinc.200", _dark: { borderColor: "zinc.800" } })`.
 - Use semantic tokens (`surface`, `text.secondary`) over literal colors where one exists.

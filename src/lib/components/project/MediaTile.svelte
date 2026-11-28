@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import GalleryVideo from "./GalleryVideo.svelte";
   import IconExpand from "~icons/lucide/maximize-2";

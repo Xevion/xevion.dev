@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
-  import { flex, wrap } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { flex, wrap } from "#styled-system/patterns";
   import TagChip from "#lib/components/TagChip.svelte";
   import type { TagWithIcon } from "#lib/admin-types.ts";
   import {

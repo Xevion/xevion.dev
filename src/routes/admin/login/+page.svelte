@@ -7,10 +7,10 @@
   import Input from "#lib/components/admin/Input.svelte";
   import { authStore } from "#lib/stores/auth.svelte.ts";
   import { getLogger } from "@logtape/logtape";
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
 
   const logger = getLogger(["admin", "login"]);
-  import { center } from "styled-system/patterns";
+  import { center } from "#styled-system/patterns";
 
   let username = $state("");
   let password = $state("");

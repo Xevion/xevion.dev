@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
-  import { center, flex } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { center, flex } from "#styled-system/patterns";
   import Button from "./Button.svelte";
 
   interface Props {

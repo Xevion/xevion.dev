@@ -15,8 +15,8 @@
   import { refreshAll } from "$app/navigation";
   import { getLogger } from "@logtape/logtape";
   import { toast } from "#lib/toast.ts";
-  import { css, cx } from "styled-system/css";
-  import { hstack, flex, wrap, grid } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, flex, wrap, grid } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

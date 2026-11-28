@@ -98,7 +98,7 @@
 </script>
 
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import { onMount, onDestroy } from "svelte";
   import { themeStore } from "#lib/stores/theme.svelte.ts";
 

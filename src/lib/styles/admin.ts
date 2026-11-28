@@ -4,7 +4,7 @@
  * Extracted from repeated inline css() calls across admin components
  * to enforce consistency and reduce duplication.
  */
-import { css, cva } from "styled-system/css";
+import { css, cva } from "#styled-system/css";
 
 /** Standard form field label (display:block + textStyle) */
 export const labelClass = css({

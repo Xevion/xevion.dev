@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import type { SlashMenuState } from "./slash-command.svelte";
 
   let { menu }: { menu: SlashMenuState } = $props();

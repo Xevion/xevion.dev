@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { cx } from "styled-system/css";
-  import { badge } from "styled-system/recipes";
+  import { cx } from "#styled-system/css";
+  import { badge } from "#styled-system/recipes";
   import type { ProjectStatus } from "#lib/bindings/index.ts";
 
   interface Props {

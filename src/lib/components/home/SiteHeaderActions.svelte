@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import AdminButton from "#lib/components/AdminButton.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import { focusRing, ghostButton } from "#lib/components/home/styles.ts";

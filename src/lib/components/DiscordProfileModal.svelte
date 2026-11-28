@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
-  import { flex, hstack } from "styled-system/patterns";
-  import { token } from "styled-system/tokens";
+  import { css } from "#styled-system/css";
+  import { flex, hstack } from "#styled-system/patterns";
+  import { token } from "#styled-system/tokens";
   import { fade, scale } from "svelte/transition";
   import IconCopy from "~icons/material-symbols/content-copy-rounded";
   import IconCheck from "~icons/material-symbols/check-rounded";

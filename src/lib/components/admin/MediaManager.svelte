@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
-  import { hstack, grid } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, grid } from "#styled-system/patterns";
   import { dndzone } from "svelte-dnd-action";
   import { flip } from "svelte/animate";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";

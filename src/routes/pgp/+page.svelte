@@ -5,8 +5,8 @@
   import IconCopy from "~icons/material-symbols/content-copy-rounded";
   import IconCheck from "~icons/material-symbols/check-rounded";
   import type { PageData } from "./$types";
-  import { css, cx } from "styled-system/css";
-  import { flex, center } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { flex, center } from "#styled-system/patterns";
 
   let { data }: { data: PageData } = $props();
 

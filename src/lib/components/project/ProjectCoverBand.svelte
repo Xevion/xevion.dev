@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import type { ApiProjectDetail } from "#lib/bindings/index.ts";
   import TerminalCast from "./TerminalCast.svelte";
 

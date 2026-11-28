@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import { goto } from "$app/navigation";
   import SocialIcon from "#lib/components/home/SocialIcon.svelte";
   import { focusRing } from "#lib/components/home/styles.ts";

@@ -14,8 +14,8 @@
   import { SlashCommand } from "#lib/tiptap/slash-command.svelte.ts";
   import { codeLanguages } from "#lib/tiptap/languages.ts";
   import { codeTokens } from "#lib/tiptap/code-tokens.ts";
-  import { css, cx } from "styled-system/css";
-  import { flex } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { flex } from "#styled-system/patterns";
   import { labelClass, helpTextClass } from "#lib/styles/admin.ts";
   import { toast } from "#lib/toast.ts";
 

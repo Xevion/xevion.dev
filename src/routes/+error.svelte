@@ -1,8 +1,8 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { css, cx } from "styled-system/css";
-  import { center } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { center } from "#styled-system/patterns";
 
   const status = $derived(page.status);
 

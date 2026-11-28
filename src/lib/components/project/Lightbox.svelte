@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import IconClose from "~icons/lucide/x";
   import IconPrev from "~icons/lucide/chevron-left";

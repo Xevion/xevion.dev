@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import ProjectCard from "#lib/components/ProjectCard.svelte";
   import type { ApiAdminProject } from "#lib/bindings/index.ts";
 

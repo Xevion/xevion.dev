@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
 
   interface Props {
     /** `card` is the large featured fallback; `thumb` is the small row tile. */

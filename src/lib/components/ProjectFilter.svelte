@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
   import IconSearch from "~icons/lucide/search";
 

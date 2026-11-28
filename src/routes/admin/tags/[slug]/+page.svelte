@@ -13,8 +13,8 @@
   import IconExternalLink from "~icons/lucide/external-link";
   import { getLogger } from "@logtape/logtape";
   import { toast } from "#lib/toast.ts";
-  import { css, cx } from "styled-system/css";
-  import { flex, hstack, wrap, grid } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { flex, hstack, wrap, grid } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

@@ -19,7 +19,7 @@
   import { featuredSlugs } from "#lib/project-display.ts";
   import { homepageJsonLdScript } from "#lib/structured-data.ts";
   import type { PageData } from "./$types";
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
 
   const FACET_COUNT = 7;
   const INITIAL_ROWS = 12;

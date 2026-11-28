@@ -5,7 +5,7 @@
   import { createAdminProject } from "#lib/api.ts";
   import type { CreateProjectData } from "#lib/admin-types.ts";
   import type { PageData } from "./$types";
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import { pageDescriptionClass, adminCardClass } from "#lib/styles/admin.ts";
 
   let { data }: { data: PageData } = $props();

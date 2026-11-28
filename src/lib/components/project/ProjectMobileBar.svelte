@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import IconGithub from "~icons/simple-icons/github";
   import IconExternal from "~icons/lucide/arrow-up-right";
   import IconChevronUp from "~icons/lucide/chevron-up";

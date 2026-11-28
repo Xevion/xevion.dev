@@ -15,8 +15,8 @@
   import { projectJsonLdScript } from "#lib/structured-data.ts";
   import type { PageData } from "./$types";
   import type { ApiRelatedProject } from "#lib/bindings/index.ts";
-  import { css, cx } from "styled-system/css";
-  import { prose } from "styled-system/recipes";
+  import { css, cx } from "#styled-system/css";
+  import { prose } from "#styled-system/recipes";
 
   let { data }: { data: PageData } = $props();
   const project = $derived(data.project);

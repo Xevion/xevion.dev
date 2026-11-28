@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import type { TocItem } from "#lib/tiptap/render.server.ts";
 
   // Presentational: the active heading is computed by the page-level scroll-spy

@@ -9,8 +9,8 @@
   import { toast } from "#lib/toast.ts";
   import type { PageProps } from "./$types";
   import { timeAgo, timeAgoExact, formatDateTime } from "#lib/time.ts";
-  import { css, cx } from "styled-system/css";
-  import { hstack, vstack } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, vstack } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

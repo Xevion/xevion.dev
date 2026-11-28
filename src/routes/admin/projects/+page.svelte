@@ -6,8 +6,8 @@
   import type { ProjectStatus } from "#lib/bindings/index.ts";
   import IconPlus from "~icons/lucide/plus";
   import IconAlert from "~icons/lucide/alert-circle";
-  import { css, cx } from "styled-system/css";
-  import { hstack, wrap } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, wrap } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

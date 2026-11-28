@@ -918,4 +918,5 @@ export default defineConfig({
   },
 
   outdir: "styled-system",
+  importMap: "#styled-system",
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import { iconSvgPath, parseIconIdentifier } from "#lib/types/icons.ts";
 
   interface Props {

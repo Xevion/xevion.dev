@@ -11,7 +11,7 @@
   import type { PageData } from "./$types";
   import { getLogger } from "@logtape/logtape";
   import { toast } from "#lib/toast.ts";
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
   import { pageDescriptionClass, adminCardClass } from "#lib/styles/admin.ts";
 
   const logger = getLogger(["admin", "projects", "edit"]);

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import { authStore } from "#lib/stores/auth.svelte.ts";
-  import { iconButton } from "styled-system/recipes";
+  import { iconButton } from "#styled-system/recipes";
   import { iconMd } from "#lib/styles/admin.ts";
   import IconLayoutDashboard from "~icons/lucide/layout-dashboard";
 </script>

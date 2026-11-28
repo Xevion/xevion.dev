@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import type { TocItem } from "#lib/tiptap/render.server.ts";
 
   // Mobile contents sheet built on a native <dialog> (showModal), matching

@@ -11,7 +11,7 @@
   import type { AdminStats } from "#lib/bindings/index.ts";
 
   const logger = getLogger(["admin", "layout"]);
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
 
   let { children, data } = $props();
 

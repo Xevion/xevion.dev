@@ -1,8 +1,8 @@
 <script lang="ts">
   import Button from "#lib/components/admin/Button.svelte";
   import IconPlus from "~icons/lucide/plus";
-  import { css, cx } from "styled-system/css";
-  import { wrap } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { wrap } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

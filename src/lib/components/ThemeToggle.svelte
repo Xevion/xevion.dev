@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { css, cx } from "styled-system/css";
-  import { center } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { center } from "#styled-system/patterns";
   import { themeStore } from "#lib/stores/theme.svelte.ts";
   import { telemetry } from "#lib/telemetry/index.ts";
-  import { iconButton } from "styled-system/recipes";
+  import { iconButton } from "#styled-system/recipes";
   import { iconMd } from "#lib/styles/admin.ts";
   import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
   import IconSun from "~icons/lucide/sun";

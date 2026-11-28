@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
+  import { css, cx } from "#styled-system/css";
   import CoverPattern from "#lib/components/home/CoverPattern.svelte";
   import { coverImage, formatActivity } from "#lib/components/home/catalog.ts";
   import { focusRing } from "#lib/components/home/styles.ts";

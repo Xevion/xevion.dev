@@ -3,8 +3,8 @@
   import Button from "#lib/components/admin/Button.svelte";
   import IconTerminal from "~icons/lucide/terminal";
   import IconCheck from "~icons/lucide/circle-check";
-  import { css, cx } from "styled-system/css";
-  import { hstack, vstack, center } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, vstack, center } from "#styled-system/patterns";
   import {
     pageTitleClass,
     pageDescriptionClass,

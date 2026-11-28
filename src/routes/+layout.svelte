@@ -18,7 +18,7 @@
   import Dots from "#lib/components/Dots.svelte";
   import SiteHeaderActions from "#lib/components/home/SiteHeaderActions.svelte";
   import SiteFooter from "#lib/components/home/SiteFooter.svelte";
-  import { css } from "styled-system/css";
+  import { css } from "#styled-system/css";
 
   // Reading scrim: keeps the dot/cloud field off the 1040px reading column and
   // lets it show through the side margins. Below `md` the column fills the

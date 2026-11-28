@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css, cx } from "styled-system/css";
-  import { center, hstack } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { center, hstack } from "#styled-system/patterns";
   import { decode } from "blurhash";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import VideoThumbnail from "./VideoThumbnail.svelte";

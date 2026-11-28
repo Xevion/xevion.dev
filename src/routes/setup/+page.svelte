@@ -10,8 +10,8 @@
     helpTextClass,
     labelClass,
   } from "#lib/styles/admin.ts";
-  import { css, cx } from "styled-system/css";
-  import { center } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { center } from "#styled-system/patterns";
   import type { PageProps } from "./$types";
 
   let { form }: PageProps = $props();

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SvelteURLSearchParams } from "svelte/reactivity";
-  import { css, cx } from "styled-system/css";
-  import { hstack, center, wrap, grid } from "styled-system/patterns";
+  import { css, cx } from "#styled-system/css";
+  import { hstack, center, wrap, grid } from "#styled-system/patterns";
   import type { IconCollection, IconSearchResult } from "#lib/types/icons.ts";
   import { parseIconIdentifier } from "#lib/types/icons.ts";
   import Icon from "#lib/components/Icon.svelte";

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { css } from "styled-system/css";
-  import { flex, grid } from "styled-system/patterns";
+  import { css } from "#styled-system/css";
+  import { flex, grid } from "#styled-system/patterns";
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import TagPicker from "./TagPicker.svelte";

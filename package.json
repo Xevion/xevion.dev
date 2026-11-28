@@ -95,7 +95,11 @@
   },
   "imports": {
     "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
+    "#lib/*": "./src/lib/*",
+    "#styled-system/*": {
+      "types": "./styled-system/*/index.d.ts",
+      "default": "./styled-system/*/index.mjs"
+    }
   },
   "name": "xevion-dev"
 }
