@@ -15,6 +15,13 @@
       "when": 1795592416339,
       "tag": "0001_seed_site_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795904933750,
+      "tag": "0002_new_the_spike",
+      "breakpoints": true
     }
   ]
 }

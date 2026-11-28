@@ -19,6 +19,7 @@ export interface ProjectCore {
   status: ProjectStatus;
   hidden: boolean;
   private: boolean;
+  featured: boolean;
   githubRepo: string | null;
   demoUrl: string | null;
   projectType: string | null;
@@ -74,6 +75,7 @@ export function toApiAdminProject(
     createdAt: p.createdAt.toISOString(),
     lastActivity: (p.lastGithubActivity ?? p.createdAt).toISOString(),
     private: p.private,
+    featured: p.featured,
   };
   if (p.githubRepo) out.githubRepo = p.githubRepo;
   if (p.demoUrl) out.demoUrl = p.demoUrl;

@@ -91,10 +91,11 @@ export function printProject(project: ApiAdminProject): void {
   field("ID", project.id);
   field("Slug", project.slug);
   field("Status", formatStatus(project.status));
-  if (project.hidden || project.private) {
+  if (project.hidden || project.private || project.featured) {
     const flags = [
       ...(project.hidden ? ["hidden"] : []),
       ...(project.private ? ["private"] : []),
+      ...(project.featured ? ["featured"] : []),
     ];
     field("Flags", flags.join(", "));
   }

@@ -36,6 +36,7 @@ export const projects = sqliteTable(
       .default("active"),
     hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
     private: integer("private", { mode: "boolean" }).notNull().default(false),
+    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     githubRepo: text("github_repo"),
     githubRepoId: integer("github_repo_id"),
     demoUrl: text("demo_url"),

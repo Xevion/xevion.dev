@@ -26,6 +26,10 @@ export type ApiAdminProject = {
    */
   private: boolean;
   /**
+   * Manually pinned to the featured slots ahead of the automatic pick.
+   */
+  featured: boolean;
+  /**
    * Explicit accent hex; frontend falls back to `#71717a` when absent.
    */
   accentColor?: string;

@@ -112,6 +112,7 @@ interface CreateFlags {
   status?: string;
   hidden?: boolean;
   private?: boolean;
+  featured?: boolean;
   githubRepo?: string;
   demoUrl?: string;
   tags?: string;
@@ -150,6 +151,7 @@ async function create(
     detailContent: null,
     projectType: nonEmpty(f.projectType) ?? null,
     private: Boolean(f.private),
+    featured: Boolean(f.featured),
     terminalCast: cast === undefined ? null : readCast(cast),
     accentColor: nonEmpty(accent) ?? null,
     relatedIds,
@@ -165,6 +167,7 @@ interface UpdateFlags {
   status?: string;
   hidden?: string;
   private?: string;
+  featured?: string;
   githubRepo?: string;
   demoUrl?: string;
   tags?: string;
@@ -194,6 +197,8 @@ async function update(
     f.hidden === undefined ? undefined : parseBool("hidden", f.hidden);
   const isPrivate =
     f.private === undefined ? undefined : parseBool("private", f.private);
+  const featured =
+    f.featured === undefined ? undefined : parseBool("featured", f.featured);
   const accent = f.accent === undefined ? undefined : parseHexColor(f.accent);
   const tagOps = f.tags === undefined ? [] : parseUpdateTags(f.tags);
 
@@ -230,6 +235,7 @@ async function update(
     tagIds,
     projectType: merge(f.projectType, current.projectType),
     private: isPrivate ?? current.private,
+    featured: featured ?? current.featured,
     terminalCast:
       f.terminalCast === undefined
         ? (current.terminalCast ?? null)
@@ -330,6 +336,10 @@ export const projectsCommand: CommandNode = {
           description:
             "Mark the source as private: hides repo links, keeps syncing",
         },
+        featured: {
+          type: Boolean,
+          description: "Pin to the featured slots",
+        },
         githubRepo: {
           type: String,
           description: 'GitHub repository (e.g., "Xevion/xevion.dev")',
@@ -402,6 +412,11 @@ export const projectsCommand: CommandNode = {
           type: String,
           description:
             "Mark the source as private (true/false): hides repo links, keeps syncing",
+          placeholder: "<bool>",
+        },
+        featured: {
+          type: String,
+          description: "Pin to the featured slots (true/false)",
           placeholder: "<bool>",
         },
         githubRepo: {

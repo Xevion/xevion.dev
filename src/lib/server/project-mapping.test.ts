@@ -13,6 +13,7 @@ const core: ProjectCore = {
   status: "active",
   hidden: false,
   private: false,
+  featured: false,
   githubRepo: "xevion/example",
   demoUrl: "https://example.dev",
   projectType: null,

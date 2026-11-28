@@ -33,6 +33,7 @@ export interface ApiAdminProject {
   status: ProjectStatus;
   hidden: boolean;
   private: boolean;
+  featured: boolean;
   githubRepo?: string | null;
   demoUrl?: string | null;
   projectType?: string | null;

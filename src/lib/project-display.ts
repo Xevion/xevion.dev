@@ -58,25 +58,24 @@ interface RankableProject {
   slug: string;
   status: ProjectStatus;
   lastActivity: string;
+  featured?: boolean;
 }
 
 /**
- * Featured = the two most-recently-active `active` projects. Drives the Hybrid
- * layout's pair of large cover cards. Returns a Set of featured slugs.
+ * Pinned projects first, then the most-recently-active `active` projects fill
+ * the remaining slots. Drives the Hybrid layout's large cover cards.
  */
 export function featuredSlugs(
   projects: RankableProject[],
   count = 2,
 ): Set<string> {
-  const ranked = projects
-    .filter((p) => p.status === "active")
-    .slice()
-    .sort(
-      (a, b) =>
-        new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime(),
-    )
-    .slice(0, count);
-  return new Set(ranked.map((p) => p.slug));
+  const byRecency = (a: RankableProject, b: RankableProject) =>
+    new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+  const pinned = projects.filter((p) => p.featured).sort(byRecency);
+  const auto = projects
+    .filter((p) => !p.featured && p.status === "active")
+    .sort(byRecency);
+  return new Set([...pinned, ...auto].slice(0, count).map((p) => p.slug));
 }
 
 /** Status label + color (uppercase mono label in the UI, no dot). */

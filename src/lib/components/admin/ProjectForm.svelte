@@ -48,6 +48,7 @@
   // Source is private: hides repo links but keeps GitHub activity syncing.
   // Named `isPrivate` because `private` is a reserved word for a local binding.
   let isPrivate = $state(false);
+  let featured = $state(false);
   let githubRepo = $state("");
   let demoUrl = $state("");
   let selectedTagIds = $state<string[]>([]);
@@ -70,6 +71,7 @@
       status = project.status;
       hidden = project.hidden;
       isPrivate = project.private;
+      featured = project.featured;
       githubRepo = project.githubRepo ?? "";
       demoUrl = project.demoUrl ?? "";
       selectedTagIds = project.tags.map((t) => t.id);
@@ -112,6 +114,7 @@
       status,
       hidden,
       private: isPrivate,
+      featured,
       githubRepo: githubRepo || undefined,
       demoUrl: demoUrl || undefined,
       tagIds: selectedTagIds,
@@ -239,6 +242,35 @@
         >
           Source is private: hides the GitHub link, but the repo is still synced
           for activity.
+        </span>
+      </span>
+    </label>
+
+    <label
+      class={css({
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "2",
+        cursor: "pointer",
+      })}
+    >
+      <input
+        type="checkbox"
+        bind:checked={featured}
+        class={css({ mt: "1", cursor: "pointer" })}
+      />
+      <span>
+        <span class={css({ fontSize: "sm", fontWeight: "medium" })}
+          >Featured</span
+        >
+        <span
+          class={css({
+            display: "block",
+            fontSize: "xs",
+            color: "admin.textMuted",
+          })}
+        >
+          Pin to the featured slots ahead of the automatic pick.
         </span>
       </span>
     </label>

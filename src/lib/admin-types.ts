@@ -17,6 +17,7 @@ export interface CreateProjectData {
   status: ProjectStatus;
   hidden: boolean;
   private: boolean;
+  featured?: boolean;
   githubRepo?: string;
   demoUrl?: string;
   tagIds: string[];

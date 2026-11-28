@@ -18,6 +18,7 @@ const coreColumns = {
   status: projects.status,
   hidden: projects.hidden,
   private: projects.private,
+  featured: projects.featured,
   githubRepo: projects.githubRepo,
   demoUrl: projects.demoUrl,
   projectType: projects.projectType,
@@ -113,6 +114,7 @@ export interface ProjectWrite {
   status: (typeof PROJECT_STATUSES)[number];
   hidden: boolean;
   private: boolean;
+  featured?: boolean;
   githubRepo: string | null;
   githubRepoId: number | null;
   demoUrl: string | null;
