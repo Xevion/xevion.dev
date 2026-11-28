@@ -1,15 +1,27 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
-  import AdminButton from "#lib/components/AdminButton.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import { focusRing, ghostButton } from "#lib/components/home/styles.ts";
+  import { lazyModule } from "#lib/edit/lazy.svelte.ts";
+  import type { ApiAccountSummary } from "#lib/bindings/index.ts";
 
   interface Props {
     hasResume: boolean;
+    /** Set only for the signed-in owner, which is what pulls in the edit controls. */
+    account?: ApiAccountSummary | null;
   }
 
-  let { hasResume }: Props = $props();
+  let { hasResume, account = null }: Props = $props();
+
+  const edit = lazyModule(
+    () => import("#lib/components/edit/header.ts"),
+    () => account !== null,
+  );
 </script>
+
+{#snippet resume()}
+  <a href="/resume" class={cx(focusRing, ghostButton)}>Resume</a>
+{/snippet}
 
 <div
   class={css({
@@ -31,9 +43,29 @@
   })}
   style="view-transition-name: theme-toggle"
 >
-  <AdminButton />
+  {#if account && edit.current}
+    {@const ProjectBar = edit.current.ProjectBar}
+    <ProjectBar />
+  {/if}
   {#if hasResume}
-    <a href="/resume" class={cx(focusRing, ghostButton)}>Resume</a>
+    {#if account}
+      <span class={css({ display: "none", md: { display: "contents" } })}>
+        {@render resume()}
+      </span>
+    {:else}
+      {@render resume()}
+    {/if}
   {/if}
   <ThemeToggle ghost />
+  {#if account}
+    {#if edit.current}
+      {@const EditControls = edit.current.EditControls}
+      <EditControls {account} />
+    {:else}
+      <span
+        aria-hidden="true"
+        class={css({ w: "170px", h: "44px", md: { w: "166px", h: "40px" } })}
+      ></span>
+    {/if}
+  {/if}
 </div>

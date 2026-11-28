@@ -11,6 +11,8 @@
   import ProjectTocOverlay from "#lib/components/project/ProjectTocOverlay.svelte";
   import ProjectMobileBar from "#lib/components/project/ProjectMobileBar.svelte";
   import { createTocSpy } from "#lib/components/project/toc-spy.svelte.ts";
+  import { lazyModule } from "#lib/edit/lazy.svelte.ts";
+  import { editing } from "#lib/stores/editing.svelte.ts";
   import RelatedProjects from "#lib/components/project/RelatedProjects.svelte";
   import { detailsMotion } from "#lib/components/project/details-motion.ts";
   import { projectJsonLdScript } from "#lib/structured-data.ts";
@@ -40,6 +42,13 @@
   );
   const hasToc = $derived(data.toc.length > 1);
   const hasBody = $derived(!!data.html || project.media.length > 0);
+
+  const edit = lazyModule(
+    () => import("#lib/components/edit/project.ts"),
+    () => data.user !== null,
+  );
+  // Non-null only while the owner has editing on and its code has arrived.
+  const tools = $derived(data.user && editing.on ? edit.current : null);
 
   // Single scroll-spy drives the active heading for both the desktop rail and
   // the mobile sheet (see toc-spy.svelte.ts).
@@ -115,6 +124,20 @@
   {@html jsonLd}
 </svelte:head>
 
+{#snippet titleEdit()}
+  {#if tools}
+    {@const ProjectTitleField = tools.ProjectTitleField}
+    <ProjectTitleField {project} />
+  {/if}
+{/snippet}
+
+{#snippet ledeEdit()}
+  {#if tools}
+    {@const ProjectLedeField = tools.ProjectLedeField}
+    <ProjectLedeField {project} />
+  {/if}
+{/snippet}
+
 <main
   class={cx(
     "page-main",
@@ -136,7 +159,13 @@
   >
     <BackLink />
 
-    <ProjectHeader {project} {repoUrl} onLink={trackLink} />
+    <ProjectHeader
+      {project}
+      {repoUrl}
+      onLink={trackLink}
+      titleEdit={tools ? titleEdit : undefined}
+      ledeEdit={tools ? ledeEdit : undefined}
+    />
 
     <ProjectCoverBand {project} />
 
@@ -178,7 +207,12 @@
         bind:open={tocOpen}
       />
     {/if}
-    {#if hasToc || repoUrl || project.demoUrl}
+    {#if tools}
+      {@const ProjectEditSession = tools.ProjectEditSession}
+      {#key project.id}
+        <ProjectEditSession {project} />
+      {/key}
+    {:else if hasToc || repoUrl || project.demoUrl}
       <ProjectMobileBar
         {hasToc}
         {repoUrl}

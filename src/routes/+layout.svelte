@@ -14,6 +14,7 @@
   import { afterNavigate, onNavigate } from "$app/navigation";
   import { telemetry } from "#lib/telemetry/index.ts";
   import { morph } from "#lib/stores/morph.svelte.ts";
+  import { editing } from "#lib/stores/editing.svelte.ts";
   import Clouds from "#lib/components/Clouds.svelte";
   import Dots from "#lib/components/Dots.svelte";
   import SiteHeaderActions from "#lib/components/home/SiteHeaderActions.svelte";
@@ -76,6 +77,11 @@
   const metadata = $derived(
     page.data?.metadata ?? data?.metadata ?? defaultMetadata,
   );
+
+  // The saved on/off preference is read once the owner is known to be signed in.
+  $effect(() => {
+    if (data?.user) editing.init();
+  });
 
   // Check if current route is admin (admin has its own layout/background)
   const isAdminRoute = $derived(page.url.pathname.startsWith("/admin"));
@@ -221,7 +227,10 @@
   <div class={scrimClass} aria-hidden="true"></div>
 
   <!-- Header buttons - persistent across page transitions -->
-  <SiteHeaderActions hasResume={Boolean(data?.settings?.identity?.resumeUrl)} />
+  <SiteHeaderActions
+    hasResume={Boolean(data?.settings?.identity?.resumeUrl)}
+    account={data?.user ?? null}
+  />
 {/if}
 
 <!-- Page content wrapper - this is what transitions between pages -->

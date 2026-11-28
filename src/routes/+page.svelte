@@ -18,9 +18,13 @@
     focusRing,
     outlineButton,
   } from "#lib/components/home/styles.ts";
+  import { lazyModule } from "#lib/edit/lazy.svelte.ts";
+  import type { ProjectFlag } from "#lib/edit/flags.ts";
   import { motionMs } from "#lib/motion.ts";
   import { featuredSlugs } from "#lib/project-display.ts";
+  import { editing } from "#lib/stores/editing.svelte.ts";
   import { homepageJsonLdScript } from "#lib/structured-data.ts";
+  import type { ApiAdminProject } from "#lib/bindings/index.ts";
   import type { PageData } from "./$types";
   import { css, cx } from "#styled-system/css";
 
@@ -41,11 +45,22 @@
     ),
   );
 
+  const edit = lazyModule(
+    () => import("#lib/components/edit/home.ts"),
+    () => data.user !== null,
+  );
+  // Non-null only while the owner has editing on and its code has arrived.
+  const tools = $derived(data.user && editing.on ? edit.current : null);
+
   let query = $state("");
   let selected = $state<string[]>([]);
+  let flags = $state<ProjectFlag[]>([]);
   let showAll = $state(false);
 
-  const filterActive = $derived(query.trim() !== "" || selected.length > 0);
+  const activeFlags = $derived(tools ? flags : []);
+  const filterActive = $derived(
+    query.trim() !== "" || selected.length > 0 || activeFlags.length > 0,
+  );
   const pinned = $derived(featuredSlugs(projects));
 
   const featured = $derived.by(() => {
@@ -53,9 +68,13 @@
     return [...pinned].flatMap((slug) => bySlug.get(slug) ?? []);
   });
 
-  const matches = $derived(
-    filterActive ? filterProjects(projects, query, selected) : projects,
-  );
+  const matches = $derived.by(() => {
+    if (!filterActive) return projects;
+    const found = filterProjects(projects, query, selected);
+    return activeFlags.length > 0
+      ? found.filter((p) => activeFlags.every((flag) => p[flag]))
+      : found;
+  });
   const matchedSlugs = $derived(new Set(matches.map((p) => p.slug)));
   const dimmedSlugs = $derived(
     filterActive
@@ -85,8 +104,15 @@
       : [...selected, name];
   }
 
+  function toggleFlag(flag: ProjectFlag) {
+    flags = flags.includes(flag)
+      ? flags.filter((x) => x !== flag)
+      : [...flags, flag];
+  }
+
   function clearFilters() {
     selected = [];
+    flags = [];
     query = "";
   }
 </script>
@@ -97,13 +123,43 @@
   {@html jsonLd}
 </svelte:head>
 
+{#snippet newProject()}
+  {#if tools}
+    {@const NewProjectButton = tools.NewProjectButton}
+    <NewProjectButton />
+  {/if}
+{/snippet}
+
+{#snippet rowBadge(project: ApiAdminProject)}
+  {#if tools}
+    {@const RowBadges = tools.RowBadges}
+    <RowBadges {project} />
+  {/if}
+{/snippet}
+
+{#snippet flagFacets()}
+  {#if tools}
+    {@const FlagFacets = tools.FlagFacets}
+    <FlagFacets {projects} selected={flags} onToggle={toggleFlag} />
+  {/if}
+{/snippet}
+
 <main class={cx("page-main", css({ fontFamily: "schibsted" }))}>
   <div class={columnClass}>
     <section
       class={css({ px: "20px", pt: "84px", md: { px: "0", pt: "136px" } })}
     >
       <h1 class={css({ textStyle: "type.display", color: "text.primary" })}>
-        {identity.displayName}
+        {#if tools}
+          {@const IdentityField = tools.IdentityField}
+          <IdentityField
+            field="displayName"
+            settings={data.settings}
+            label="Display name"
+          />
+        {:else}
+          {identity.displayName}
+        {/if}
       </h1>
       <p
         class={css({
@@ -113,7 +169,16 @@
           md: { mt: "12px" },
         })}
       >
-        {identity.occupation}
+        {#if tools}
+          {@const IdentityField = tools.IdentityField}
+          <IdentityField
+            field="occupation"
+            settings={data.settings}
+            label="Occupation"
+          />
+        {:else}
+          {identity.occupation}
+        {/if}
       </p>
       <p
         class={css({
@@ -125,7 +190,17 @@
           md: { mt: "20px" },
         })}
       >
-        {identity.bio}
+        {#if tools}
+          {@const IdentityField = tools.IdentityField}
+          <IdentityField
+            field="bio"
+            settings={data.settings}
+            label="Bio"
+            multiline
+          />
+        {:else}
+          {identity.bio}
+        {/if}
       </p>
       <SocialLinks links={data.socialLinks} />
     </section>
@@ -141,7 +216,12 @@
         {facets}
         {selected}
         onToggle={toggleFacet}
-        onClear={() => (selected = [])}
+        onClear={() => {
+          selected = [];
+          flags = [];
+        }}
+        actions={tools ? newProject : undefined}
+        extraFacets={tools ? flagFacets : undefined}
       />
 
       <ul
@@ -168,16 +248,33 @@
                   : 0,
             }}
             out:fade={{ duration: motionMs(100) }}
-            class={css({
-              borderBottomWidth: "1px",
-              borderColor: "border.hairline",
-            })}
+            class={cx(
+              css({
+                borderBottomWidth: "1px",
+                borderColor: "border.hairline",
+              }),
+              tools &&
+                css({
+                  position: "relative",
+                  md: {
+                    "&:hover > a, &:focus-within > a": {
+                      bg: "bg.secondary",
+                      _dark: { bg: "zinc.900" },
+                    },
+                  },
+                }),
+            )}
           >
             <ProjectRow
               {project}
               now={data.now}
               stack={stackTags(project.tags, counts)}
+              badge={tools ? rowBadge : undefined}
             />
+            {#if tools}
+              {@const RowActions = tools.RowActions}
+              <RowActions {project} />
+            {/if}
           </li>
         {/each}
       </ul>

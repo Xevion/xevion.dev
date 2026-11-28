@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { css, cx } from "#styled-system/css";
   import CoverPattern from "#lib/components/home/CoverPattern.svelte";
   import { coverImage, formatActivity } from "#lib/components/home/catalog.ts";
@@ -14,9 +15,11 @@
     stack: string[];
     /** Server-seeded clock so the date matches across SSR and hydration. */
     now: number;
+    /** Markers shown after the name. */
+    badge?: Snippet<[ApiAdminProject]>;
   }
 
-  let { project, stack, now }: Props = $props();
+  let { project, stack, now, badge }: Props = $props();
 
   const accent = $derived(resolveAccent(project.accentColor));
   const image = $derived(coverImage(project.media, "thumb"));
@@ -113,7 +116,27 @@
     })}
     style={active ? "view-transition-name: project-title" : undefined}
   >
-    {project.name}
+    {#if badge}
+      <span
+        class={css({
+          display: "flex",
+          alignItems: "baseline",
+          gap: "8px",
+          minW: "0",
+        })}
+      >
+        <span
+          class={css({
+            minW: "0",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          })}>{project.name}</span
+        >
+        {@render badge(project)}
+      </span>
+    {:else}
+      {project.name}
+    {/if}
   </span>
 
   <span

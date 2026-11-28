@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getOGImageUrl } from "#lib/og-types.ts";
+import { getAccountSummary } from "#lib/server/account-summary.ts";
 import { getSettings } from "#lib/server/settings.ts";
 import type { LayoutServerLoad } from "./$types";
 
@@ -10,6 +11,15 @@ export const load: LayoutServerLoad = async ({ url, locals }) => {
 
   return {
     settings,
+    // Null for visitors, so the header can decide on the server whether to
+    // offer editing and anonymous pages never fetch the edit-mode code.
+    user: locals.user
+      ? await getAccountSummary(
+          locals.db,
+          locals.user,
+          settings.identity.displayName,
+        )
+      : null,
     // Seeded once per request and serialized into the payload, so relative-time
     // rendering (timeAgo) is identical across SSR and client hydration.
     now: Date.now(),

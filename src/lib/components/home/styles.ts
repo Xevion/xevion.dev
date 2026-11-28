@@ -1,4 +1,4 @@
-import { css } from "#styled-system/css";
+import { css, cx } from "#styled-system/css";
 
 export const focusRing = css({
   _focusVisible: {
@@ -93,3 +93,41 @@ export const columnClass = css({
   mx: "auto",
   md: { px: "20px" },
 });
+
+/** Pill filter chip: 44px tall on mobile, 32px from `md`. */
+export const facetChip = (on: boolean) =>
+  cx(
+    focusRing,
+    css(
+      {
+        flexShrink: "0",
+        h: "44px",
+        px: "16px",
+        rounded: "full",
+        borderWidth: "1px",
+        borderColor: "border",
+        bg: "surface",
+        color: "text.secondary",
+        fontFamily: "schibsted",
+        textStyle: "type.ui",
+        fontWeight: "500",
+        whiteSpace: "nowrap",
+        maxW: "full",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        cursor: "pointer",
+        transition:
+          "background-color {durations.fast} {easings.standard}, border-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
+        _hover: { bg: "bg.secondary", _dark: { bg: "zinc.800" } },
+        _active: { transform: "scale(.97)" },
+        _motionReduce: { transition: "none", _active: { transform: "none" } },
+        md: { h: "32px", px: "12px" },
+      },
+      on && {
+        bg: "text.primary",
+        borderColor: "text.primary",
+        color: "bg.primary",
+        _hover: { bg: "text.primary", _dark: { bg: "text.primary" } },
+      },
+    ),
+  );

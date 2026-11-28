@@ -49,6 +49,10 @@ export function deleteAdminProject(
   return apiRequest<ApiAdminProject>(`/api/projects/${id}`, "DELETE");
 }
 
+export function syncAdminProject(id: string): ResultAsync<unknown, ApiError> {
+  return apiRequest<unknown>(`/api/projects/${id}/sync`, "POST");
+}
+
 export function getAdminTags(): ResultAsync<ApiTagWithCount[], ApiError> {
   return apiRequest<ApiTagWithCount[]>("/api/tags", "GET");
 }

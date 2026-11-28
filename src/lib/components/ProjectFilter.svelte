@@ -1,7 +1,11 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { css, cx } from "#styled-system/css";
-  import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
+  import {
+    facetChip,
+    focusRing,
+    ghostIconButton,
+  } from "#lib/components/home/styles.ts";
   import IconSearch from "~icons/lucide/search";
 
   interface Props {
@@ -13,6 +17,10 @@
     selected: string[];
     onToggle: (name: string) => void;
     onClear: () => void;
+    /** Extra controls beside the search field. */
+    actions?: Snippet;
+    /** Extra filter chips after the tag facets. */
+    extraFacets?: Snippet;
   }
 
   let {
@@ -22,6 +30,8 @@
     selected,
     onToggle,
     onClear,
+    actions,
+    extraFacets,
   }: Props = $props();
 
   let searchOpen = $state(false);
@@ -36,43 +46,6 @@
       input?.focus();
     }
   }
-
-  const chipClass = (on: boolean) =>
-    cx(
-      focusRing,
-      css(
-        {
-          flexShrink: "0",
-          h: "44px",
-          px: "16px",
-          rounded: "full",
-          borderWidth: "1px",
-          borderColor: "border",
-          bg: "surface",
-          color: "text.secondary",
-          fontFamily: "schibsted",
-          textStyle: "type.ui",
-          fontWeight: "500",
-          whiteSpace: "nowrap",
-          maxW: "full",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          cursor: "pointer",
-          transition:
-            "background-color {durations.fast} {easings.standard}, border-color {durations.fast} {easings.standard}, transform {durations.fast} {easings.standard}",
-          _hover: { bg: "bg.secondary", _dark: { bg: "zinc.800" } },
-          _active: { transform: "scale(.97)" },
-          _motionReduce: { transition: "none", _active: { transform: "none" } },
-          md: { h: "32px", px: "12px" },
-        },
-        on && {
-          bg: "text.primary",
-          borderColor: "text.primary",
-          color: "bg.primary",
-          _hover: { bg: "text.primary", _dark: { bg: "text.primary" } },
-        },
-      ),
-    );
 </script>
 
 <div
@@ -98,7 +71,11 @@
     aria-label="Search projects"
     aria-expanded={fieldVisible}
     onclick={toggleSearch}
-    class={cx(focusRing, ghostIconButton, css({ md: { display: "none" } }))}
+    class={cx(
+      focusRing,
+      ghostIconButton,
+      css({ ml: "auto", md: { display: "none" } }),
+    )}
   >
     <IconSearch class={css({ w: "20px", h: "20px" })} aria-hidden="true" />
   </button>
@@ -151,6 +128,7 @@
           cursor: "text",
           _focusWithin: { borderColor: "text.tertiary" },
           md: {
+            ml: "auto",
             w: "280px",
             h: "40px",
             mt: "0",
@@ -183,6 +161,12 @@
       </label>
     </div>
   </div>
+
+  {#if actions}
+    <div class={css({ md: { ml: "-16px" } })}>
+      {@render actions()}
+    </div>
+  {/if}
 </div>
 
 <div
@@ -208,7 +192,7 @@
   <button
     type="button"
     aria-pressed={selected.length === 0}
-    class={chipClass(selected.length === 0)}
+    class={facetChip(selected.length === 0)}
     onclick={onClear}
   >
     All
@@ -218,10 +202,11 @@
     <button
       type="button"
       aria-pressed={on}
-      class={chipClass(on)}
+      class={facetChip(on)}
       onclick={() => onToggle(name)}
     >
       {name}
     </button>
   {/each}
+  {@render extraFacets?.()}
 </div>

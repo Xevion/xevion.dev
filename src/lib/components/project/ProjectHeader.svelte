@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { css, cx } from "#styled-system/css";
   import IconGithub from "~icons/simple-icons/github";
   import IconExternal from "~icons/lucide/arrow-up-right";
@@ -10,9 +11,13 @@
     /** GitHub URL, or null when the repo is private or absent. */
     repoUrl: string | null;
     onLink?: (url: string) => void;
+    /** Replaces the title text with an editor. */
+    titleEdit?: Snippet;
+    /** Replaces the description text with an editor. */
+    ledeEdit?: Snippet;
   }
 
-  let { project, repoUrl, onLink }: Props = $props();
+  let { project, repoUrl, onLink, titleEdit, ledeEdit }: Props = $props();
 
   const tagNames = $derived(
     project.tags
@@ -75,7 +80,11 @@
     class={css({ textStyle: "type.display", color: "text.primary" })}
     style="view-transition-name: project-title"
   >
-    {project.name}
+    {#if titleEdit}
+      {@render titleEdit()}
+    {:else}
+      {project.name}
+    {/if}
   </h1>
 
   <p
@@ -87,7 +96,11 @@
       textWrap: "balance",
     })}
   >
-    {project.shortDescription}
+    {#if ledeEdit}
+      {@render ledeEdit()}
+    {:else}
+      {project.shortDescription}
+    {/if}
   </p>
 
   <div
