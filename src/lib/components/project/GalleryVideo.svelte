@@ -59,8 +59,8 @@
     position: "absolute",
     display: "grid",
     placeItems: "center",
-    w: "28px",
-    h: "28px",
+    w: { base: "44px", md: "28px" },
+    h: { base: "44px", md: "28px" },
     cursor: "pointer",
     border: "none",
   });

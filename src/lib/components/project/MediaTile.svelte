@@ -5,7 +5,7 @@
   import IconExpand from "~icons/lucide/maximize-2";
 
   // One gallery tile: an image (the whole tile opens the lightbox) or a video
-  // (delegated to GalleryVideo). Caption is a bold label + gray description.
+  // (delegated to GalleryVideo). Caption is a medium label + muted description.
   interface Props {
     m: ApiProjectMedia;
     onOpen: () => void;
@@ -40,12 +40,11 @@
     class={css({
       position: "relative",
       aspectRatio: "16 / 10",
-      rounded: "10px",
+      rounded: "12px",
       overflow: "hidden",
       borderWidth: "1px",
-      borderColor: "zinc.200",
+      borderColor: "border",
       bg: "surface.secondary",
-      _dark: { borderColor: "zinc.700" },
     })}
   >
     {#if isVideo && m.variants.video}
@@ -96,18 +95,15 @@
   {#if label || caption}
     <figcaption
       class={css({
-        mt: "8px",
-        fontSize: "caption",
-        lineHeight: "1.4",
-        color: "zinc.500",
-        _dark: { color: "zinc.400" },
+        textStyle: "type.small",
+        mt: "10px",
+        color: "text.tertiary",
       })}
     >
       {#if label}<span
           class={css({
-            color: "zinc.700",
+            color: "text.secondary",
             fontWeight: "500",
-            _dark: { color: "zinc.300" },
           })}>{label}.</span
         >{/if}
       {caption}

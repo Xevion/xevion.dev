@@ -54,9 +54,8 @@ export function homepageJsonLdScript(
  * Build a project detail page's `SoftwareSourceCode` + `BreadcrumbList`
  * JSON-LD `<script>` element.
  *
- * `codeRepository` is derived the same way as the visible repo link
- * (`ProjectMetaRail.svelte`): `githubRepo` is stored as `owner/repo`, not a
- * full URL. `programmingLanguage` is every tag name, per the decided scope
+ * `codeRepository` is derived the same way as the visible repo link:
+ * `githubRepo` is stored as `owner/repo`, not a full URL. `programmingLanguage` is every tag name, per the decided scope
  * (tags mix languages and domains on this site; not filtered here).
  */
 export function projectJsonLdScript(

@@ -1,13 +1,12 @@
 <script lang="ts">
   import { css } from "styled-system/css";
-  import IconChevronRight from "~icons/lucide/chevron-right";
   import type { ApiRelatedProject } from "#lib/bindings/index.ts";
   import ProjectCover from "#lib/components/ProjectCover.svelte";
   import { resolveAccent } from "#lib/project-display.ts";
   import { morph } from "#lib/stores/morph.svelte.ts";
 
-  // Curated "related work" — a 2-column list (not cards), authored order. Meta is
-  // the project type only (the cross-language "lang" hint was dropped by design).
+  // Curated related work in authored order: a list on narrow screens, three
+  // cards across from `md`.
   interface Props {
     related: ApiRelatedProject[];
     onOpen?: (r: ApiRelatedProject) => void;
@@ -21,104 +20,97 @@
   }
 </script>
 
-<div
+<section
   class={css({
-    mt: "30px",
-    pt: "26px",
+    mt: { base: "48px", md: "88px" },
+    pt: { base: "22px", md: "28px" },
     borderTopWidth: "1px",
-    borderColor: "border.hairline",
+    borderColor: "border",
   })}
 >
-  <h2 class={css({ textStyle: "label.eyebrow", m: "0 0 14px" })}>
-    Related work
-  </h2>
-  <div class="rd-related-grid">
+  <h2 class={css({ textStyle: "type.h2", color: "text.primary" })}>Related</h2>
+  <ul
+    class={css({
+      listStyle: "none",
+      m: "0",
+      mt: { base: "8px", md: "16px" },
+      p: "0",
+      display: { base: "block", md: "grid" },
+      gridTemplateColumns: { md: "repeat(3, minmax(0, 1fr))" },
+      gap: "16px",
+    })}
+  >
     {#each related as r (r.slug)}
-      <a
-        href="/projects/{r.slug}"
-        onclick={() => go(r)}
-        class={css({
-          display: "flex",
-          alignItems: "center",
-          gap: "13px",
-          p: "12px 14px",
-          rounded: "11px",
-          borderWidth: "1px",
-          borderColor: "zinc.200",
-          bg: "surface",
-          textDecoration: "none",
-          transition: "border-color .16s ease, transform .16s ease",
-          _hover: { borderColor: "zinc.300", transform: "translateY(-1px)" },
-          _dark: { borderColor: "zinc.800" },
-        })}
-      >
-        <div
+      {@const blurb = r.shortDescription || r.projectType}
+      <li class={css({ minW: "0" })}>
+        <a
+          href="/projects/{r.slug}"
+          onclick={() => go(r)}
           class={css({
-            w: "50px",
-            h: "50px",
-            rounded: "9px",
-            overflow: "hidden",
-            flexShrink: "0",
-            bg: "surface.secondary",
-            borderWidth: "1px",
-            borderColor: "zinc.100",
-            _dark: { borderColor: "zinc.800" },
+            display: "flex",
+            alignItems: "center",
+            gap: "14px",
+            minH: "44px",
+            py: { base: "10px", md: "14px" },
+            px: { base: "0", md: "14px" },
+            h: "full",
+            rounded: "12px",
+            borderWidth: { base: "0", md: "1px" },
+            borderColor: "border",
+            bg: { md: "surface" },
+            textDecoration: "none",
+            cursor: "pointer",
+            transition: "border-color .16s ease",
+            _hover: {
+              borderColor: "zinc.300",
+              _dark: { borderColor: "zinc.600" },
+            },
           })}
         >
-          <ProjectCover
-            seed={r.name}
-            accent={resolveAccent(r.accentColor)}
-            cols={6}
-            rows={6}
-            cell={10}
-          />
-        </div>
-        <div class={css({ minW: "0", flex: "1" })}>
-          <h4
+          <span
             class={css({
-              fontSize: "15px",
-              fontWeight: "600",
-              color: "zinc.900",
-              _dark: { color: "zinc.50" },
+              w: { base: "48px", md: "44px" },
+              h: { base: "48px", md: "44px" },
+              flexShrink: "0",
+              rounded: "8px",
+              overflow: "hidden",
+              borderWidth: "1px",
+              borderColor: "border.hairline",
+              bg: "surface.secondary",
             })}
           >
-            {r.name}
-          </h4>
-          {#if r.projectType}
-            <div
-              class={css({
-                mt: "3px",
-                fontFamily: "geist",
-                fontSize: "meta",
-                color: "zinc.400",
-              })}
+            <ProjectCover
+              seed={r.name}
+              accent={resolveAccent(r.accentColor)}
+              cols={5}
+              rows={5}
+              cell={10}
+            />
+          </span>
+          <span
+            class={css({
+              display: "flex",
+              flexDirection: "column",
+              gap: "2px",
+              minW: "0",
+            })}
+          >
+            <span
+              class={css({ textStyle: "type.title", color: "text.primary" })}
+              >{r.name}</span
             >
-              {r.projectType}
-            </div>
-          {/if}
-        </div>
-        <IconChevronRight
-          class={css({
-            w: "14px",
-            h: "14px",
-            flexShrink: "0",
-            color: "zinc.300",
-          })}
-        />
-      </a>
+            {#if blurb}
+              <span
+                class={css({
+                  textStyle: "type.ui",
+                  color: "text.secondary",
+                  lineClamp: { base: "2", md: "1" },
+                })}>{blurb}</span
+              >
+            {/if}
+          </span>
+        </a>
+      </li>
     {/each}
-  </div>
-</div>
-
-<style>
-  .rd-related-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  @media (max-width: 640px) {
-    .rd-related-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
+  </ul>
+</section>

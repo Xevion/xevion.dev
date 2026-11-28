@@ -159,7 +159,7 @@
 
 <style>
   .rd-term {
-    border-radius: 10px;
+    border-radius: 12px;
     overflow: hidden;
     border: 1px solid var(--colors-terminal-border);
     background: var(--colors-terminal-bg);

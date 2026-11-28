@@ -1,20 +1,23 @@
 <script lang="ts">
   import { css, cx } from "styled-system/css";
-  import IconList from "~icons/lucide/list";
   import type { TocItem } from "#lib/tiptap/render.server.ts";
 
-  // Mobile-only table of contents: a floating button opens a bottom sheet built
-  // on a native <dialog> (showModal), matching Lightbox — top layer, focus trap,
-  // Esc-to-close, and an inert background for free. Desktop uses the sticky
-  // in-rail ProjectToc instead, so the trigger is hidden above 760px.
-  // `activeId` comes from the page-level scroll-spy (see toc-spy.svelte.ts).
-  let { toc, activeId }: { toc: TocItem[]; activeId: string } = $props();
+  // Mobile contents sheet built on a native <dialog> (showModal), matching
+  // Lightbox: top layer, focus trap, Esc-to-close and an inert background for
+  // free. The trigger lives in ProjectMobileBar. `activeId` comes from the
+  // page-level scroll-spy (see toc-spy.svelte.ts).
+  interface Props {
+    toc: TocItem[];
+    activeId: string;
+    open?: boolean;
+  }
 
-  let open = $state(false);
+  let { toc, activeId, open = $bindable(false) }: Props = $props();
+
   let dialog = $state<HTMLDialogElement | null>(null);
 
-  // Drive the dialog from `open`; keeping it mounted lets the open/close
-  // transitions play (see the :global rules below).
+  // Keeping the dialog mounted lets the open/close transitions play (see the
+  // :global rules below).
   $effect(() => {
     const d = dialog;
     if (!d) return;
@@ -28,74 +31,53 @@
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  const fab = css({
-    display: "none",
-    "@media (max-width: 760px)": {
-      position: "fixed",
-      right: "18px",
-      bottom: "18px",
-      zIndex: "50",
-      display: "inline-flex",
-      alignItems: "center",
-      gap: "8px",
-      px: "16px",
-      py: "10px",
-      rounded: "full",
-      bg: "var(--accent)",
-      color: "var(--accent-ink)",
-      fontFamily: "geist",
-      fontSize: "bodySm",
-      fontWeight: "600",
-      shadow: "lg",
-      cursor: "pointer",
-    },
-  });
-
   const jumpItem = css({
-    display: "block",
+    display: "flex",
+    alignItems: "center",
     w: "full",
+    minH: "48px",
     textAlign: "left",
-    py: "8px",
     fontFamily: "schibsted",
-    fontSize: "15px",
+    fontSize: "16px",
     lineHeight: "1.35",
     color: "text.secondary",
     bg: "transparent",
     border: "none",
+    borderLeftWidth: "2px",
+    borderColor: "transparent",
     cursor: "pointer",
-    _hover: { color: "var(--accent)" },
+    _hover: { color: "text.primary" },
   });
   const jumpItemActive = css({
-    color: "var(--accent)",
+    color: "text.primary",
     fontWeight: "600",
+    borderColor: "var(--accent)",
   });
 </script>
-
-<button
-  class={fab}
-  onclick={() => (open = true)}
-  aria-label="Table of contents"
->
-  <IconList class={css({ w: "16px", h: "16px" })} />
-  Contents
-</button>
 
 <dialog
   bind:this={dialog}
   class="rd-toc-sheet"
-  aria-label="On this page"
+  aria-label="Contents"
   onclose={() => (open = false)}
   onclick={(e) => {
     if (e.target === dialog) open = false;
   }}
 >
-  <span class={css({ textStyle: "label.micro" })}>On this page</span>
+  <div
+    class={css({
+      textStyle: "type.ui",
+      fontWeight: "600",
+      color: "text.primary",
+    })}
+  >
+    Contents
+  </div>
   <ul
     class={css({
-      mt: "12px",
+      mt: "8px",
       display: "flex",
       flexDirection: "column",
-      gap: "2px",
       listStyle: "none",
       p: "0",
       m: "0",
@@ -105,7 +87,7 @@
       <li>
         <button
           class={cx(jumpItem, item.id === activeId && jumpItemActive)}
-          style="padding-left: {item.level === 2 ? 0 : 16}px"
+          style="padding-left: {item.level === 2 ? 14 : 26}px"
           aria-current={item.id === activeId ? "true" : undefined}
           onclick={() => jump(item.id)}
         >
@@ -127,11 +109,11 @@
     max-width: 100%;
     max-height: 70vh;
     margin: 0;
-    padding: 20px 22px calc(20px + env(safe-area-inset-bottom));
+    padding: 20px 20px calc(16px + env(safe-area-inset-bottom));
     border: none;
     border-radius: 16px 16px 0 0;
     background: var(--colors-surface);
-    color: inherit;
+    color: var(--colors-text-primary);
     overflow-y: auto;
     transform: translateY(100%);
     transition:

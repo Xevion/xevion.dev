@@ -4,42 +4,57 @@
 
   // Presentational: the active heading is computed by the page-level scroll-spy
   // (see toc-spy.svelte.ts) and passed in, so the desktop rail and the mobile
-  // overlay share one source of truth and one scroll listener.
+  // sheet share one source of truth and one scroll listener.
   let { toc, activeId }: { toc: TocItem[]; activeId: string } = $props();
 
   const link = css({
     display: "block",
-    py: "3px",
-    fontSize: "13px",
+    py: "6px",
+    ml: "-1px",
+    fontSize: "15px",
     lineHeight: "1.4",
-    color: "zinc.500",
+    color: "text.secondary",
     textDecoration: "none",
     borderLeftWidth: "2px",
     borderColor: "transparent",
     transition: "color .12s, border-color .12s",
-    _hover: { color: "zinc.800", _dark: { color: "zinc.200" } },
+    _hover: { color: "text.primary" },
   });
   const active = css({
-    color: "var(--accent)",
-    borderColor: "var(--accent)",
+    color: "text.primary",
     fontWeight: "600",
-    _hover: { color: "var(--accent)" },
+    borderColor: "var(--accent)",
   });
 </script>
 
 <nav
-  class={css({ "@media (max-width: 760px)": { display: "none" } })}
-  aria-label="On this page"
+  class={css({
+    display: { base: "none", md: "block" },
+    position: "sticky",
+    top: "24px",
+    pt: "4px",
+    maxH: "calc(100vh - 48px)",
+    overflowY: "auto",
+  })}
+  aria-label="Contents"
 >
-  <span class={css({ textStyle: "label.micro" })}>On this page</span>
+  <div
+    class={css({
+      textStyle: "type.ui",
+      fontWeight: "600",
+      color: "text.primary",
+    })}
+  >
+    Contents
+  </div>
   <ul
     class={css({
-      mt: "10px",
-      display: "flex",
-      flexDirection: "column",
       listStyle: "none",
-      p: "0",
       m: "0",
+      mt: "10px",
+      p: "0",
+      borderLeftWidth: "1px",
+      borderColor: "border",
     })}
   >
     {#each toc as item (item.id)}
@@ -47,7 +62,7 @@
         <a
           href="#{item.id}"
           class={cx(link, item.id === activeId && active)}
-          style="padding-left: {item.level === 2 ? 10 : 22}px"
+          style="padding-left: {item.level === 2 ? 14 : 26}px"
           aria-current={item.id === activeId ? "true" : undefined}
         >
           {item.text}

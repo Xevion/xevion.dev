@@ -125,8 +125,7 @@ export async function renderDetailContent(
             : (children ?? "");
           toc.push({ level, text, id });
           // The heading text itself is the permalink (the slug id is the anchor
-          // target); it reads as plain heading text and only tints on hover, so
-          // it doesn't compete with the §NN section counter.
+          // target); it reads as plain heading text and only tints on hover.
           return `<h${level} id="${id}" class="rd-heading"><a class="rd-anchor" href="#${id}">${inner}</a></h${level}>`;
         },
         codeBlock: ({ node }) => {

@@ -62,16 +62,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     bundle.related,
   );
 
-  // The §NN section markers continue across the prose into the Gallery heading.
-  const sectionCount = toc.filter((item) => item.level === 2).length;
-
   // The per-project OG card is overwritten in place in R2, so the URL carries the
   // edit time to make caches refetch it.
   return {
     project,
     html,
     toc,
-    sectionCount,
     metadata: {
       title: `${project.name} | Xevion`,
       description: project.shortDescription,

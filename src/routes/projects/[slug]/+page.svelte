@@ -3,15 +3,15 @@
   import { telemetry } from "#lib/telemetry/index.ts";
   import { morph } from "#lib/stores/morph.svelte.ts";
   import { resolveAccent, readableInk } from "#lib/project-display.ts";
-  import ProjectHero from "#lib/components/project/ProjectHero.svelte";
-  import ProjectMetaRail from "#lib/components/project/ProjectMetaRail.svelte";
+  import BackLink from "#lib/components/project/BackLink.svelte";
+  import ProjectHeader from "#lib/components/project/ProjectHeader.svelte";
+  import ProjectCoverBand from "#lib/components/project/ProjectCoverBand.svelte";
   import ProjectGallery from "#lib/components/project/ProjectGallery.svelte";
   import ProjectToc from "#lib/components/project/ProjectToc.svelte";
   import ProjectTocOverlay from "#lib/components/project/ProjectTocOverlay.svelte";
+  import ProjectMobileBar from "#lib/components/project/ProjectMobileBar.svelte";
   import { createTocSpy } from "#lib/components/project/toc-spy.svelte.ts";
   import RelatedProjects from "#lib/components/project/RelatedProjects.svelte";
-  import Breadcrumb from "#lib/components/project/Breadcrumb.svelte";
-  import ProjectDetailHeader from "#lib/components/project/ProjectDetailHeader.svelte";
   import { projectJsonLdScript } from "#lib/structured-data.ts";
   import type { PageData } from "./$types";
   import type { ApiRelatedProject } from "#lib/bindings/index.ts";
@@ -31,12 +31,33 @@
   // --accent-ink is the legible text color for solid-accent fills.
   const accent = $derived(resolveAccent(project.accentColor));
   const accentInk = $derived(readableInk(accent));
-  // The Gallery §-heading continues the prose section numbering.
-  const galleryN = $derived(data.sectionCount + 1);
+
+  const repoUrl = $derived(
+    project.githubRepo && !project.private
+      ? `https://github.com/${project.githubRepo}`
+      : null,
+  );
+  const hasToc = $derived(data.toc.length > 1);
+  const hasBody = $derived(!!data.html || project.media.length > 0);
 
   // Single scroll-spy drives the active heading for both the desktop rail and
-  // the mobile overlay (see toc-spy.svelte.ts).
+  // the mobile sheet (see toc-spy.svelte.ts).
   const tocSpy = createTocSpy(() => data.toc);
+
+  let tocOpen = $state(false);
+  let endMarker = $state<HTMLElement | null>(null);
+  let atEnd = $state(false);
+
+  // The mobile bar steps aside once the end of the page is on screen.
+  $effect(() => {
+    const el = endMarker;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      atEnd = entry.isIntersecting;
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  });
 
   // Mark this project as the morph target so back-navigation reverses into its card.
   $effect(() => {
@@ -44,7 +65,7 @@
   });
 
   // Honor a #heading fragment on initial load. SvelteKit's own fragment scroll
-  // is unreliable here — the body is wrapped by OverlayScrollbars — so scroll the
+  // is unreliable here: the body is wrapped by OverlayScrollbars, so scroll the
   // target into view ourselves once the prose is in the DOM. scroll-margin-top on
   // the heading keeps it clear of the viewport top.
   onMount(() => {
@@ -69,25 +90,22 @@
     });
   }
 
-  // Reading column + meta rail. On mobile the rail collapses above the prose
-  // (order: -1) so the actions/stack lead; the in-rail TOC self-hides there and
-  // is replaced by the floating overlay.
-  const detailGrid = css({
+  // The rail only exists when there is a table of contents; without one the
+  // prose column sits flush with the title.
+  const bodyGrid = css({
     display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) 244px",
-    gap: "48px",
-    mt: "26px",
     alignItems: "start",
-    "@media (max-width: 760px)": { gridTemplateColumns: "1fr", gap: "26px" },
+    mt: { base: "24px", md: "56px" },
   });
-  const railCol = css({
-    position: "sticky",
-    top: "28px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "22px",
-    "@media (max-width: 760px)": { position: "static", order: "-1" },
+  const bodyGridWithRail = css({
+    gridTemplateColumns: {
+      base: "minmax(0, 1fr)",
+      md: "176px minmax(0, 1fr)",
+      lg: "200px minmax(0, 680px)",
+    },
+    columnGap: { md: "48px", lg: "64px" },
   });
+  const bodyGridSolo = css({ gridTemplateColumns: "minmax(0, 680px)" });
 </script>
 
 <svelte:head>
@@ -99,26 +117,34 @@
 <main
   class={cx(
     "page-main",
-    css({ overflowX: "clip", fontFamily: "schibsted", pb: "20" }),
+    css({
+      overflowX: "clip",
+      fontFamily: "schibsted",
+      pb: { base: "48px", md: "72px" },
+    }),
   )}
 >
-  <div class={css({ display: "flex", justifyContent: "center", pt: "14" })}>
-    <div
-      class={css({
-        maxW: "940px",
-        w: "full",
-        px: "40px",
-        "@media (max-width: 760px)": { px: "16px" },
-      })}
-      style="--accent: {accent}; --accent-ink: {accentInk}"
-    >
-      <Breadcrumb slug={project.slug} />
+  <div
+    class={css({
+      w: "full",
+      maxW: "1088px",
+      mx: "auto",
+      px: { base: "20px", md: "24px" },
+    })}
+    style="--accent: {accent}; --accent-ink: {accentInk}"
+  >
+    <BackLink />
 
-      <ProjectDetailHeader {project} now={data.now} />
+    <ProjectHeader {project} {repoUrl} onLink={trackLink} />
 
-      <ProjectHero {project} />
+    <ProjectCoverBand {project} />
 
-      <div class={detailGrid}>
+    {#if hasBody}
+      <div class={cx(bodyGrid, hasToc ? bodyGridWithRail : bodyGridSolo)}>
+        {#if hasToc}
+          <ProjectToc toc={data.toc} activeId={tocSpy.activeId} />
+        {/if}
+
         <div class={css({ minW: "0" })}>
           {#if data.html}
             <div class={cx("project-detail", prose())}>
@@ -128,67 +154,76 @@
           {/if}
 
           {#if project.media.length > 0}
-            <ProjectGallery media={project.media} n={galleryN} />
-          {/if}
-        </div>
-
-        <div class={railCol}>
-          <ProjectMetaRail {project} onLink={trackLink} />
-          {#if data.toc.length > 1}
-            <ProjectToc toc={data.toc} activeId={tocSpy.activeId} />
+            <ProjectGallery media={project.media} />
           {/if}
         </div>
       </div>
+    {/if}
 
-      {#if project.related.length > 0}
-        <RelatedProjects related={project.related} onOpen={openRelated} />
-      {/if}
+    {#if project.related.length > 0}
+      <RelatedProjects related={project.related} onOpen={openRelated} />
+    {/if}
 
-      {#if data.toc.length > 1}
-        <ProjectTocOverlay toc={data.toc} activeId={tocSpy.activeId} />
-      {/if}
-    </div>
+    <div
+      bind:this={endMarker}
+      aria-hidden="true"
+      class={css({ h: "1px" })}
+    ></div>
+
+    {#if hasToc}
+      <ProjectTocOverlay
+        toc={data.toc}
+        activeId={tocSpy.activeId}
+        bind:open={tocOpen}
+      />
+    {/if}
+    {#if hasToc || repoUrl || project.demoUrl}
+      <ProjectMobileBar
+        {hasToc}
+        {repoUrl}
+        demoUrl={project.demoUrl}
+        hidden={atEnd}
+        onContents={() => (tocOpen = true)}
+        onLink={trackLink}
+      />
+    {/if}
   </div>
 </main>
 
 <style>
-  /* Code block: bordered wrapper + optional language header. Shiki paints the
-     body; its own canvas/border are neutralized so the wrapper owns the chrome. */
+  /* Code block: dark in both themes, bordered wrapper plus an optional language
+     header. Shiki paints the body; its own canvas is neutralized so the wrapper
+     owns the chrome, and the dark token palette is always the one shown. */
   :global(.project-detail .rd-codeblock) {
-    margin: 18px 0;
-    border: 1px solid #e4e4e7;
-    border-radius: 9px;
+    border: 1px solid var(--colors-zinc-900);
+    border-radius: 8px;
     overflow: hidden;
-    background: #fafafa;
+    background: var(--colors-zinc-900);
   }
   :global(.dark .project-detail .rd-codeblock) {
-    border-color: #27272a;
-    background: #18181b;
+    border-color: var(--colors-zinc-800);
+    background: var(--colors-zinc-950);
   }
   :global(.project-detail .rd-codeblock-head) {
     font-size: 10.5px;
     font-family: "Geist Mono", ui-monospace, monospace;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #a1a1aa;
+    color: var(--colors-zinc-400);
     padding: 8px 14px;
-    border-bottom: 1px solid #ececee;
-    background: #f4f4f5;
-  }
-  :global(.dark .project-detail .rd-codeblock-head) {
-    border-bottom-color: #27272a;
-    background: #27272a;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
   }
   :global(.project-detail .rd-codeblock .shiki) {
     margin: 0;
-    padding: 13px 14px;
+    padding: 12px 14px;
     font-size: 13px;
-    line-height: 1.65;
+    line-height: 1.5;
     font-family: "Geist Mono", ui-monospace, monospace;
     overflow-x: auto;
     background: transparent !important;
     scrollbar-width: thin;
-    scrollbar-color: var(--code-scrollbar) transparent;
+    scrollbar-color: var(--colors-zinc-600) transparent;
   }
   :global(.project-detail .rd-codeblock .shiki code) {
     background: none;
@@ -202,13 +237,12 @@
     height: 0.5rem;
   }
   :global(.project-detail .rd-codeblock .shiki::-webkit-scrollbar-thumb) {
-    background-color: var(--code-scrollbar);
+    background-color: var(--colors-zinc-600);
     border-radius: 0.25rem;
   }
-  /* Dark token colors only — Shiki emits them as a --shiki-dark custom property. */
-  :global(.dark .project-detail .rd-codeblock .shiki),
-  :global(.dark .project-detail .rd-codeblock .shiki span) {
-    color: var(--shiki-dark) !important;
+  :global(.project-detail .rd-codeblock .shiki),
+  :global(.project-detail .rd-codeblock .shiki span) {
+    color: var(--shiki-dark, var(--colors-zinc-200)) !important;
   }
 
   /* Inline code highlighting. The prose `code` rule already supplies the box;

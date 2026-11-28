@@ -16,6 +16,7 @@ export async function getRelatedProjects(
       id: projects.id,
       slug: projects.slug,
       name: projects.name,
+      shortDescription: projects.shortDescription,
       projectType: projects.projectType,
       accentColor: projects.accentColor,
       hidden: projects.hidden,
@@ -27,7 +28,12 @@ export async function getRelatedProjects(
   return rows
     .filter((r) => admin || !r.hidden)
     .map((r) => {
-      const out: ApiRelatedProject = { id: r.id, slug: r.slug, name: r.name };
+      const out: ApiRelatedProject = {
+        id: r.id,
+        slug: r.slug,
+        name: r.name,
+        shortDescription: r.shortDescription,
+      };
       if (r.projectType) out.projectType = r.projectType;
       if (r.accentColor) out.accentColor = r.accentColor;
       return out;
