@@ -104,6 +104,9 @@
       minW: "0",
       textStyle: "type.title",
       color: "text.primary",
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
       md: { alignSelf: "end" },
     })}
     style={active ? "view-transition-name: project-title" : undefined}
@@ -118,6 +121,7 @@
       textStyle: "type.ui",
       color: "text.secondary",
       lineClamp: "2",
+      overflowWrap: "anywhere",
       md: { lineClamp: "1", alignSelf: "start" },
     })}
   >
@@ -131,9 +135,12 @@
       minW: "0",
       textStyle: "type.ui",
       color: "text.secondary",
-      lineClamp: "1",
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
       md: { display: "block" },
     })}
+    title={stack.join(" · ")}
   >
     {stack.join(" · ")}
   </span>

@@ -12,10 +12,12 @@
     project: ApiAdminProject;
     /** Server-seeded clock so the date matches across SSR and hydration. */
     now: number;
+    /** Fades the card while a filter excludes it; it stays a working link. */
+    dimmed?: boolean;
     class?: string;
   }
 
-  let { project, now, class: className }: Props = $props();
+  let { project, now, dimmed = false, class: className }: Props = $props();
 
   const accent = $derived(resolveAccent(project.accentColor));
   const image = $derived(coverImage(project.media, "medium"));
@@ -40,9 +42,10 @@
       overflow: "hidden",
       cursor: "pointer",
       textDecoration: "none",
-      transition: "border-color .15s ease",
+      transition: "border-color .15s ease, opacity .2s ease",
       _hover: { borderColor: "zinc.300", _dark: { borderColor: "zinc.600" } },
     }),
+    dimmed && css({ opacity: "0.35" }),
     className,
   )}
 >
@@ -99,6 +102,7 @@
           textStyle: "type.title",
           color: "text.primary",
           minW: "0",
+          overflowWrap: "anywhere",
         })}
         style={active ? "view-transition-name: project-title" : undefined}
       >
@@ -121,6 +125,7 @@
         textStyle: "type.ui",
         color: "text.secondary",
         lineClamp: "2",
+        overflowWrap: "anywhere",
       })}
     >
       {project.shortDescription}

@@ -6,9 +6,10 @@
   interface Props {
     projects: ApiAdminProject[];
     now: number;
+    dimmedSlugs?: Set<string>;
   }
 
-  let { projects, now }: Props = $props();
+  let { projects, now, dimmedSlugs }: Props = $props();
 
   let scroller = $state<HTMLElement>();
   let active = $state(0);
@@ -64,6 +65,7 @@
       <ProjectCard
         {project}
         {now}
+        dimmed={dimmedSlugs?.has(project.slug) ?? false}
         class={css({
           flex: "0 0 300px",
           scrollSnapAlign: "start",

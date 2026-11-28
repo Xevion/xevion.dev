@@ -1,5 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
   import ProjectRow from "#lib/components/ProjectRow.svelte";
   import ProjectFilter from "#lib/components/ProjectFilter.svelte";
   import DiscordProfileModal from "#lib/components/DiscordProfileModal.svelte";
@@ -45,22 +47,35 @@
   const filterActive = $derived(query.trim() !== "" || selected.length > 0);
   const pinned = $derived(featuredSlugs(projects));
 
-  // Featured cards give way to a single result list while searching or filtering.
   const featured = $derived.by(() => {
-    if (filterActive) return [];
     const bySlug = new Map(projects.map((p) => [p.slug, p]));
     return [...pinned].flatMap((slug) => bySlug.get(slug) ?? []);
   });
 
-  const rows = $derived(
-    filterActive
-      ? filterProjects(projects, query, selected)
-      : projects.filter((p) => !pinned.has(p.slug)),
+  const matches = $derived(
+    filterActive ? filterProjects(projects, query, selected) : projects,
   );
+  const matchedSlugs = $derived(new Set(matches.map((p) => p.slug)));
+  const dimmedSlugs = $derived(
+    filterActive
+      ? new Set(
+          featured.filter((p) => !matchedSlugs.has(p.slug)).map((p) => p.slug),
+        )
+      : new Set<string>(),
+  );
+
+  const rows = $derived(matches.filter((p) => !pinned.has(p.slug)));
   const visibleRows = $derived(showAll ? rows : rows.slice(0, INITIAL_ROWS));
 
   const counts = $derived(tagCounts(projects));
   const facets = $derived(topTagNames(counts, FACET_COUNT));
+
+  function motionMs(ms: number) {
+    return typeof matchMedia === "function" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : ms;
+  }
 
   function toggleFacet(name: string) {
     selected = selected.includes(name)
@@ -114,12 +129,12 @@
     </section>
 
     {#if featured.length > 0}
-      <FeaturedProjects projects={featured} now={data.now} />
+      <FeaturedProjects projects={featured} now={data.now} {dimmedSlugs} />
     {/if}
 
     <section class={css({ mt: "40px", md: { mt: "80px" } })}>
       <ProjectFilter
-        count={filterActive ? rows.length : projects.length}
+        count={matches.length}
         bind:query
         {facets}
         {selected}
@@ -142,6 +157,9 @@
       >
         {#each visibleRows as project (project.slug)}
           <li
+            animate:flip={{ duration: motionMs(200) }}
+            in:fade={{ duration: motionMs(150) }}
+            out:fade={{ duration: motionMs(100) }}
             class={css({
               borderBottomWidth: "1px",
               borderColor: "border.hairline",
@@ -156,7 +174,7 @@
         {/each}
       </ul>
 
-      {#if rows.length === 0}
+      {#if matches.length === 0}
         <div
           class={css({
             display: "flex",
