@@ -1,6 +1,8 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
   import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
+  import { DURATION_FAST, motionMs } from "./motion.ts";
   import IconExpand from "~icons/lucide/maximize-2";
   import IconVolumeOff from "~icons/lucide/volume-x";
   import IconVolumeOn from "~icons/lucide/volume-2";
@@ -63,6 +65,10 @@
     h: { base: "44px", md: "28px" },
     cursor: "pointer",
     border: "none",
+    transition:
+      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+    _active: { transform: "scale(0.94)" },
+    _motionReduce: { transition: "none", _active: { transform: "none" } },
   });
 </script>
 
@@ -97,6 +103,7 @@
       color: "zinc.600",
       borderWidth: "1px",
       borderColor: "zinc.200",
+      _hover: { bg: "white" },
     }),
   )}
 >
@@ -105,6 +112,7 @@
 
 {#if buffering}
   <span
+    transition:fade={{ duration: motionMs(DURATION_FAST) }}
     class={css({
       position: "absolute",
       left: "50%",
@@ -119,6 +127,7 @@
     type="button"
     onclick={toggleMute}
     aria-label={muted ? "Unmute" : "Mute"}
+    transition:fade={{ duration: motionMs(DURATION_FAST) }}
     class={cx(
       cornerBtn,
       css({
@@ -127,6 +136,7 @@
         rounded: "full",
         bg: "rgba(24,24,27,.72)",
         color: "white",
+        _hover: { bg: "rgba(24,24,27,.88)" },
       }),
     )}
   >

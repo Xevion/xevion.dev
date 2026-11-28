@@ -44,7 +44,10 @@
     whiteSpace: "nowrap",
     textDecoration: "none",
     cursor: "pointer",
-    transition: "background .15s ease, border-color .15s ease",
+    transition:
+      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+    _active: { transform: "scale(0.98)" },
+    _motionReduce: { transition: "none", _active: { transform: "none" } },
   });
   const buttonPrimary = css({
     bg: "zinc.900",

@@ -17,8 +17,10 @@
     textDecoration: "none",
     borderLeftWidth: "2px",
     borderColor: "transparent",
-    transition: "color .12s, border-color .12s",
+    transition:
+      "color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
     _hover: { color: "text.primary" },
+    _motionReduce: { transition: "none" },
   });
   const active = css({
     color: "text.primary",

@@ -33,6 +33,9 @@
         textDecorationColor:
           "color-mix(in srgb, var(--accent) 55%, transparent)",
         textDecorationThickness: "1.5px",
+        transition:
+          "text-decoration-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+        _motionReduce: { transition: "none" },
         _hover: { textDecorationColor: "var(--accent)" },
       })}>Ask me how it works.</a
     >

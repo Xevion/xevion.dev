@@ -39,7 +39,9 @@
   let step = $state(0);
   let typed = $state(0);
   let animate = $state(false);
+  let fading = $state(false);
   const reveal = $derived(animate ? step : lines.length);
+  const FADE_MS = 220;
 
   onMount(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -53,18 +55,23 @@
     if (!animate) return;
     let alive = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const restart = () => {
+      fading = true;
+      timers.push(
+        setTimeout(() => {
+          if (alive) run();
+        }, FADE_MS),
+      );
+    };
     const run = () => {
+      fading = false;
       step = 0;
       typed = 0;
       let i = 0;
       const advance = () => {
         if (!alive) return;
         if (i >= lines.length) {
-          timers.push(
-            setTimeout(() => {
-              if (alive) run();
-            }, 3600),
-          );
+          timers.push(setTimeout(restart, 3600));
           return;
         }
         const line = lines[i];
@@ -93,9 +100,12 @@
       };
       timers.push(setTimeout(advance, 550));
     };
-    run();
+    step = lines.length;
+    typed = Infinity;
+    restart();
     return () => {
       alive = false;
+      fading = false;
       timers.forEach(clearTimeout);
     };
   });
@@ -125,7 +135,11 @@
       <div class="rd-term-line">&nbsp;</div>
     </div>
     <!-- animated overlay -->
-    <div class="rd-term-overlay" aria-live="off">
+    <div
+      class="rd-term-overlay"
+      class:fading={animate && fading}
+      aria-live="off"
+    >
       {#each lines as ln, i (i)}
         {#if i < reveal}
           {#if ln.t === "cmd"}
@@ -202,6 +216,10 @@
     top: 14px;
     left: 15px;
     right: 15px;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rd-term-overlay.fading {
+    opacity: 0;
   }
   .rd-term-line {
     white-space: pre-wrap;
@@ -239,6 +257,9 @@
     .rd-term-caret,
     .rd-term-blockcaret {
       animation: none;
+    }
+    .rd-term-overlay {
+      transition: none;
     }
   }
 </style>

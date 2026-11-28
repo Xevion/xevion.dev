@@ -1,6 +1,7 @@
 <script lang="ts">
   import { css, cx } from "#styled-system/css";
   import type { TocItem } from "#lib/tiptap/render.server.ts";
+  import { prefersReducedMotion } from "./motion.ts";
 
   // Mobile contents sheet built on a native <dialog> (showModal), matching
   // Lightbox: top layer, focus trap, Esc-to-close and an inert background for
@@ -28,7 +29,9 @@
   function jump(id: string) {
     open = false;
     // scroll-margin-top on the heading keeps it clear of the viewport top.
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(id)?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
   }
 
   const jumpItem = css({
@@ -46,7 +49,11 @@
     borderLeftWidth: "2px",
     borderColor: "transparent",
     cursor: "pointer",
+    transition:
+      "color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
     _hover: { color: "text.primary" },
+    _active: { bg: "surface.secondary" },
+    _motionReduce: { transition: "none" },
   });
   const jumpItemActive = css({
     color: "text.primary",
@@ -117,9 +124,9 @@
     overflow-y: auto;
     transform: translateY(100%);
     transition:
-      transform 0.22s ease,
-      overlay 0.22s ease allow-discrete,
-      display 0.22s ease allow-discrete;
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
+      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
   }
   :global(dialog.rd-toc-sheet[open]) {
     transform: translateY(0);
@@ -133,9 +140,9 @@
     background: rgba(9, 9, 11, 0.55);
     opacity: 0;
     transition:
-      opacity 0.22s ease,
-      overlay 0.22s ease allow-discrete,
-      display 0.22s ease allow-discrete;
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
+      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
   }
   :global(dialog.rd-toc-sheet[open]::backdrop) {
     opacity: 1;

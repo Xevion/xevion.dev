@@ -60,7 +60,8 @@
             bg: { md: "surface" },
             textDecoration: "none",
             cursor: "pointer",
-            transition: "border-color .16s ease",
+            transition: "border-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+            _motionReduce: { transition: "none" },
             _hover: {
               borderColor: "zinc.300",
               _dark: { borderColor: "zinc.600" },

@@ -26,11 +26,23 @@
       color: "text.secondary",
       textDecoration: "none",
       cursor: "pointer",
-      transition: "color .15s ease",
-      _hover: { color: "text.primary" },
+      transition: "color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+      _hover: {
+        color: "text.primary",
+        _motionSafe: { "& svg": { transform: "translateX(-2px)" } },
+      },
+      _active: { color: "text.primary" },
+      _motionReduce: { transition: "none" },
     })}
   >
-    <IconChevronLeft class={css({ w: "18px", h: "18px" })} />
+    <IconChevronLeft
+      class={css({
+        w: "18px",
+        h: "18px",
+        transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+        _motionReduce: { transition: "none" },
+      })}
+    />
     Projects
   </a>
 </nav>

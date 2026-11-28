@@ -485,7 +485,8 @@ export default defineConfig({
             "& .rd-anchor": {
               color: "inherit",
               textDecoration: "none",
-              transition: "color .12s",
+              transition: "color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+              _motionReduce: { transition: "none" },
             },
             "& .rd-anchor:hover": { color: "var(--accent)" },
             "& a": {
@@ -495,7 +496,9 @@ export default defineConfig({
                 "color-mix(in srgb, var(--accent) 55%, transparent)",
               textDecorationThickness: "1.5px",
               textUnderlineOffset: "3px",
-              transition: "text-decoration-color .12s",
+              transition:
+                "text-decoration-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+              _motionReduce: { transition: "none" },
               _hover: { textDecorationColor: "var(--accent)" },
             },
             "& ul, & ol": {
@@ -617,7 +620,9 @@ export default defineConfig({
               opacity: "0",
               visibility: "hidden",
               transform: "translateY(-2px)",
-              transition: "opacity .12s, transform .12s, visibility .12s",
+              transition:
+                "opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1), visibility 150ms",
+              _motionReduce: { transition: "none" },
               pointerEvents: "none",
               _dark: { bg: "zinc.100", color: "zinc.900" },
             },
@@ -722,15 +727,31 @@ export default defineConfig({
                 display: "inline-block",
                 color: "var(--accent)",
                 fontWeight: "700",
-                transition: "transform .15s",
+                transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                _motionReduce: { transition: "none" },
               },
               "&[open] > summary::before": { transform: "rotate(90deg)" },
-              "&[open] > summary": {
-                borderBottomWidth: "1px",
+              "& .rd-details-body": {
+                p: "4px 16px 16px",
+                borderTopWidth: "1px",
                 borderColor: "border",
               },
-              "& .rd-details-body": { p: "4px 16px 16px" },
               "& .rd-details-body > :first-child": { mt: "12px" },
+              "@supports (interpolate-size: allow-keywords)": {
+                interpolateSize: "allow-keywords",
+                "&::details-content": {
+                  blockSize: "0",
+                  overflow: "clip",
+                  opacity: "0",
+                  transition:
+                    "block-size 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), content-visibility 220ms allow-discrete",
+                  _motionReduce: { transition: "none" },
+                },
+                "&[open]::details-content": {
+                  blockSize: "auto",
+                  opacity: "1",
+                },
+              },
             },
             "& > :first-child:first-child": { mt: "0" },
           },

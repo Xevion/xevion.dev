@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { fade } from "svelte/transition";
   import { css } from "#styled-system/css";
+  import { DURATION_FAST, motionMs } from "./motion.ts";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import IconClose from "~icons/lucide/x";
   import IconPrev from "~icons/lucide/chevron-left";
@@ -65,8 +67,14 @@
     color: "white",
     border: "none",
     cursor: "pointer",
-    transition: "background .14s ease",
+    transition:
+      "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
     _hover: { bg: "overlay.controlHover" },
+    _active: { transform: "translateY(-50%) scale(0.94)" },
+    _motionReduce: {
+      transition: "none",
+      _active: { transform: "translateY(-50%)" },
+    },
   });
 </script>
 
@@ -98,7 +106,11 @@
         color: "white",
         border: "none",
         cursor: "pointer",
+        transition:
+          "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
         _hover: { bg: "overlay.controlHover" },
+        _active: { transform: "scale(0.94)" },
+        _motionReduce: { transition: "none", _active: { transform: "none" } },
       })}
     >
       <IconClose class={css({ w: "20px", h: "20px" })} />
@@ -125,63 +137,66 @@
       </button>
     {/if}
 
-    <figure
-      class={css({
-        m: "0",
-        maxW: "min(1100px, 100%)",
-        maxH: "82vh",
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
-        alignItems: "center",
-      })}
-    >
-      {#if current.mediaType === "video" && current.variants.video}
-        <!-- svelte-ignore a11y_media_has_caption -->
-        <video
-          src={current.variants.video.url}
-          poster={current.variants.poster?.url ?? current.variants.thumb?.url}
-          controls
-          autoplay
-          loop
-          playsinline
-          class={css({
-            maxW: "full",
-            maxH: "78vh",
-            rounded: "8px",
-            display: "block",
-          })}
-        ></video>
-      {:else if imageUrl}
-        <img
-          src={imageUrl}
-          alt={current.metadata?.altText ?? label ?? ""}
-          class={css({
-            maxW: "full",
-            maxH: "78vh",
-            rounded: "8px",
-            display: "block",
-            objectFit: "contain",
-          })}
-        />
-      {/if}
-      {#if label || caption}
-        <figcaption
-          class={css({
-            fontFamily: "schibsted",
-            fontSize: "13px",
-            color: "zinc.300",
-            textAlign: "center",
-            maxW: "640px",
-          })}
-        >
-          {#if label}<b class={css({ color: "white", fontWeight: "600" })}
-              >{label}.</b
-            >{/if}
-          {caption}
-        </figcaption>
-      {/if}
-    </figure>
+    {#key index}
+      <figure
+        in:fade={{ duration: motionMs(DURATION_FAST) }}
+        class={css({
+          m: "0",
+          maxW: "min(1100px, 100%)",
+          maxH: "82vh",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          alignItems: "center",
+        })}
+      >
+        {#if current.mediaType === "video" && current.variants.video}
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video
+            src={current.variants.video.url}
+            poster={current.variants.poster?.url ?? current.variants.thumb?.url}
+            controls
+            autoplay
+            loop
+            playsinline
+            class={css({
+              maxW: "full",
+              maxH: "78vh",
+              rounded: "8px",
+              display: "block",
+            })}
+          ></video>
+        {:else if imageUrl}
+          <img
+            src={imageUrl}
+            alt={current.metadata?.altText ?? label ?? ""}
+            class={css({
+              maxW: "full",
+              maxH: "78vh",
+              rounded: "8px",
+              display: "block",
+              objectFit: "contain",
+            })}
+          />
+        {/if}
+        {#if label || caption}
+          <figcaption
+            class={css({
+              fontFamily: "schibsted",
+              fontSize: "13px",
+              color: "zinc.300",
+              textAlign: "center",
+              maxW: "640px",
+            })}
+          >
+            {#if label}<b class={css({ color: "white", fontWeight: "600" })}
+                >{label}.</b
+              >{/if}
+            {caption}
+          </figcaption>
+        {/if}
+      </figure>
+    {/key}
   {/if}
 </dialog>
 
@@ -201,10 +216,10 @@
     opacity: 0;
     transform: scale(0.97);
     transition:
-      opacity 0.2s ease,
-      transform 0.2s ease,
-      overlay 0.2s ease allow-discrete,
-      display 0.2s ease allow-discrete;
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
+      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
   }
   :global(dialog.rd-lightbox[open]) {
     display: flex;
@@ -223,9 +238,9 @@
     background: rgba(9, 9, 11, 0.9);
     opacity: 0;
     transition:
-      opacity 0.2s ease,
-      overlay 0.2s ease allow-discrete,
-      display 0.2s ease allow-discrete;
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete,
+      display 220ms cubic-bezier(0.22, 1, 0.36, 1) allow-discrete;
   }
   :global(dialog.rd-lightbox[open]::backdrop) {
     opacity: 1;

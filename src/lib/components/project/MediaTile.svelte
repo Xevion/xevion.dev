@@ -2,6 +2,7 @@
   import { css } from "#styled-system/css";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import GalleryVideo from "./GalleryVideo.svelte";
+  import { revealOnLoad } from "./reveal.ts";
   import IconExpand from "~icons/lucide/maximize-2";
 
   // One gallery tile: an image (the whole tile opens the lightbox) or a video
@@ -32,6 +33,11 @@
     w: "full",
     h: "full",
     objectFit: "cover",
+    "&[data-pending]": { opacity: "0" },
+    "&[data-reveal]": {
+      transition: "opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+      _motionReduce: { transition: "none" },
+    },
   });
 </script>
 
@@ -54,6 +60,7 @@
         src={imageUrl}
         alt={m.metadata?.altText ?? label ?? ""}
         loading="lazy"
+        {@attach revealOnLoad}
         class={mediaFill}
       />
       <button
@@ -69,8 +76,9 @@
           bg: "transparent",
           border: "none",
           cursor: "pointer",
-          transition: "background .16s ease",
+          transition: "background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)",
           _hover: { bg: "rgba(24,24,27,.05)" },
+          _motionReduce: { transition: "none" },
         })}
       >
         <span

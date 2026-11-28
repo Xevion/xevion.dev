@@ -34,6 +34,9 @@
     rounded: "12px",
     textDecoration: "none",
     cursor: "pointer",
+    transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+    _active: { transform: "scale(0.94)" },
+    _motionReduce: { transition: "none", _active: { transform: "none" } },
   });
 </script>
 
@@ -47,7 +50,8 @@
     bottom: "calc(12px + env(safe-area-inset-bottom))",
     zIndex: "40",
     pointerEvents: "none",
-    transition: "transform .22s ease, opacity .22s ease, visibility .22s",
+    transition:
+      "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms",
     _motionReduce: { transition: "none" },
   })}
   style={hidden
@@ -90,6 +94,9 @@
           textStyle: "type.ui",
           fontWeight: "500",
           cursor: "pointer",
+          transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+          _active: { transform: "scale(0.98)" },
+          _motionReduce: { transition: "none", _active: { transform: "none" } },
         })}
       >
         Contents

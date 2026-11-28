@@ -12,6 +12,7 @@
   import ProjectMobileBar from "#lib/components/project/ProjectMobileBar.svelte";
   import { createTocSpy } from "#lib/components/project/toc-spy.svelte.ts";
   import RelatedProjects from "#lib/components/project/RelatedProjects.svelte";
+  import { detailsMotion } from "#lib/components/project/details-motion.ts";
   import { projectJsonLdScript } from "#lib/structured-data.ts";
   import type { PageData } from "./$types";
   import type { ApiRelatedProject } from "#lib/bindings/index.ts";
@@ -147,7 +148,7 @@
 
         <div class={css({ minW: "0" })}>
           {#if data.html}
-            <div class={cx("project-detail", prose())}>
+            <div {@attach detailsMotion} class={cx("project-detail", prose())}>
               <!-- eslint-disable-next-line svelte/no-at-html-tags -- server-rendered, sanitized TipTap output -->
               {@html data.html}
             </div>
