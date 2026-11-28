@@ -20,6 +20,14 @@
   import SiteFooter from "#lib/components/home/SiteFooter.svelte";
   import { css } from "#styled-system/css";
 
+  // At least one screen tall, with the page's <main> growing so the footer sits
+  // at the bottom of short pages instead of below the fold.
+  const pageColumnClass = css({
+    display: "flex",
+    flexDirection: "column",
+    minH: "100dvh",
+  });
+
   // Reading scrim: keeps the dot/cloud field off the 1040px reading column and
   // lets it show through the side margins. Below `md` the column fills the
   // screen, so the veil is near-solid with a thin falloff at the edges.
@@ -221,7 +229,10 @@
 {/if}
 
 <!-- Page content wrapper - this is what transitions between pages -->
-<div style="view-transition-name: page-content">
+<div
+  class={showGlobalBackground ? pageColumnClass : undefined}
+  style="view-transition-name: page-content"
+>
   {@render children()}
   {#if showGlobalBackground}
     <SiteFooter

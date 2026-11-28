@@ -33,8 +33,15 @@
     bg: "admin.bg",
   })}
 ></div>
-<main class={cx("page-main", css({ color: "admin.text" }))}>
-  <div class={center({ minH: "100vh", px: "4" })}>
+<main class={cx("page-main", center({ color: "admin.text" }))}>
+  <div
+    class={css({
+      px: "4",
+      w: "full",
+      display: "flex",
+      justifyContent: "center",
+    })}
+  >
     <div class={css({ w: "full", maxW: "md", spaceY: "4" })}>
       <div
         class={css({

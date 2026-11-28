@@ -22,8 +22,8 @@
   <title>{status} - {message}</title>
 </svelte:head>
 
-<main class={cx("page-main")}>
-  <div class={center({ minH: "100vh" })}>
+<main class={cx("page-main", center())}>
+  <div>
     <div class={css({ mx: "4", maxW: "42rem", textAlign: "center" })}>
       <h1
         class={css({

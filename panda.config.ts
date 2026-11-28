@@ -890,7 +890,7 @@ export default defineConfig({
     // Page main utility
     ".page-main": {
       position: "relative",
-      minHeight: "100vh",
+      flex: "1 0 auto",
       color: "{colors.zinc.900}",
       ".dark &": {
         color: "{colors.zinc.50}",
