@@ -182,6 +182,57 @@ export default defineConfig({
         },
       },
       textStyles: {
+        // Public-site type scale. Base is mobile, `md` and up is desktop. Family
+        // and color are set by the page.
+        "type.display": {
+          value: {
+            fontSize: "38px",
+            lineHeight: "1.05",
+            fontWeight: "800",
+            letterSpacing: "-0.035em",
+            md: { fontSize: "56px", lineHeight: "1" },
+          },
+        },
+        "type.lede": {
+          value: {
+            fontSize: "18px",
+            lineHeight: "1.5",
+            fontWeight: "400",
+            md: { fontSize: "20px" },
+          },
+        },
+        "type.h2": {
+          value: {
+            fontSize: "20px",
+            lineHeight: "1.3",
+            fontWeight: "700",
+            letterSpacing: "-0.02em",
+            md: { fontSize: "24px", lineHeight: "1.25" },
+          },
+        },
+        "type.body": {
+          value: {
+            fontSize: "16px",
+            lineHeight: "1.65",
+            fontWeight: "400",
+            md: { fontSize: "17px" },
+          },
+        },
+        "type.title": {
+          value: {
+            fontSize: "16px",
+            lineHeight: "1.3",
+            fontWeight: "600",
+            letterSpacing: "-0.01em",
+            md: { fontSize: "17px" },
+          },
+        },
+        "type.ui": {
+          value: { fontSize: "15px", lineHeight: "1.5" },
+        },
+        "type.small": {
+          value: { fontSize: "13px", lineHeight: "1.4" },
+        },
         // Uppercase mono micro-label (rail fact labels, "Built with").
         "label.micro": {
           value: {
