@@ -6,8 +6,16 @@
   import { telemetry } from "#lib/telemetry/index.ts";
   import { iconButton } from "styled-system/recipes";
   import { iconMd } from "#lib/styles/admin.ts";
+  import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
   import IconSun from "~icons/lucide/sun";
   import IconMoon from "~icons/lucide/moon";
+
+  interface Props {
+    /** Borderless variant used by the public header. */
+    ghost?: boolean;
+  }
+
+  let { ghost = false }: Props = $props();
 
   /**
    * Theme toggle with View Transitions API circular reveal animation.
@@ -95,7 +103,7 @@
   aria-label={themeStore.isDark
     ? "Switch to light mode"
     : "Switch to dark mode"}
-  class={iconButton()}
+  class={ghost ? cx(focusRing, ghostIconButton) : iconButton()}
 >
   <div class={center({ position: "absolute", inset: "0" })}>
     <IconSun

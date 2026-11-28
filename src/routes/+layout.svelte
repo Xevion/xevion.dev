@@ -16,23 +16,31 @@
   import { morph } from "#lib/stores/morph.svelte.ts";
   import Clouds from "#lib/components/Clouds.svelte";
   import Dots from "#lib/components/Dots.svelte";
-  import ThemeToggle from "#lib/components/ThemeToggle.svelte";
-  import AdminButton from "#lib/components/AdminButton.svelte";
-  import { hstack } from "styled-system/patterns";
+  import SiteHeaderActions from "#lib/components/home/SiteHeaderActions.svelte";
+  import SiteFooter from "#lib/components/home/SiteFooter.svelte";
   import { css } from "styled-system/css";
 
-  // Reading scrim: fades the dot/cloud field behind the reading column so the
-  // foreground separates, while leaving the background alive in the margins.
+  // Reading scrim: keeps the dot/cloud field off the 1040px reading column and
+  // lets it show through the side margins. Below `md` the column fills the
+  // screen, so the veil is near-solid with a thin falloff at the edges.
   const scrimClass = css({
     position: "fixed",
     inset: "0",
     zIndex: "-10",
     pointerEvents: "none",
     background:
-      "radial-gradient(ellipse 840px 92% at 50% 34%, rgba(255,255,255,.92), rgba(255,255,255,.64) 48%, rgba(255,255,255,0) 80%)",
+      "linear-gradient(90deg, rgba(255,255,255,.8) 0, rgba(255,255,255,.95) 24px, rgba(255,255,255,.95) calc(100% - 24px), rgba(255,255,255,.8) 100%)",
     _dark: {
       background:
-        "radial-gradient(ellipse 840px 92% at 50% 34%, rgba(0,0,0,.92), rgba(0,0,0,.64) 48%, rgba(0,0,0,0) 80%)",
+        "linear-gradient(90deg, rgba(0,0,0,.8) 0, rgba(0,0,0,.95) 24px, rgba(0,0,0,.95) calc(100% - 24px), rgba(0,0,0,.8) 100%)",
+    },
+    md: {
+      background:
+        "linear-gradient(90deg, rgba(255,255,255,0) calc(50% - 640px), rgba(255,255,255,.85) calc(50% - 560px), rgba(255,255,255,.96) calc(50% - 520px), rgba(255,255,255,.96) calc(50% + 520px), rgba(255,255,255,.85) calc(50% + 560px), rgba(255,255,255,0) calc(50% + 640px))",
+      _dark: {
+        background:
+          "linear-gradient(90deg, rgba(0,0,0,0) calc(50% - 640px), rgba(0,0,0,.85) calc(50% - 560px), rgba(0,0,0,.96) calc(50% - 520px), rgba(0,0,0,.96) calc(50% + 520px), rgba(0,0,0,.85) calc(50% + 560px), rgba(0,0,0,0) calc(50% + 640px))",
+      },
     },
   });
 
@@ -209,22 +217,16 @@
   ></div>
 
   <!-- Header buttons - persistent across page transitions -->
-  <div
-    class={hstack({
-      gap: "2",
-      position: "fixed",
-      top: "5",
-      right: "6",
-      zIndex: 50,
-    })}
-    style="view-transition-name: theme-toggle"
-  >
-    <AdminButton />
-    <ThemeToggle />
-  </div>
+  <SiteHeaderActions hasResume={Boolean(data?.settings?.identity?.resumeUrl)} />
 {/if}
 
 <!-- Page content wrapper - this is what transitions between pages -->
 <div style="view-transition-name: page-content">
   {@render children()}
+  {#if showGlobalBackground}
+    <SiteFooter
+      displayName={data?.settings?.identity?.displayName ?? ""}
+      hasResume={Boolean(data?.settings?.identity?.resumeUrl)}
+    />
+  {/if}
 </div>

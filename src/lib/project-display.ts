@@ -1,14 +1,6 @@
-// Presentation-layer derivations bridging the API bindings to the redesign.
-//
-// Accent and type are authored fields on the project (`accent_color`,
-// `project_type`); there is no language/kind heuristic. Tags carry their own
-// admin-set colors. Index card and row share one view-model so they can't drift.
+// Presentation-layer derivations shared by the public pages.
 
-import type {
-  ApiTag,
-  ApiAdminProject,
-  ProjectStatus,
-} from "#lib/bindings/index.ts";
+import type { ProjectStatus } from "#lib/bindings/index.ts";
 
 const NEUTRAL = "#71717a";
 
@@ -38,21 +30,6 @@ export function readableInk(hex: string): string {
   return luminance > 0.4 ? "#18181b" : "#ffffff";
 }
 
-/** A tag's dot/cue color: its admin-set color, else neutral grey. */
-export function tagColor(tag: ApiTag): string {
-  return normalizeColor(tag.color) ?? NEUTRAL;
-}
-
-/** Shared view-model for the index card + row, so the two can't drift. */
-export function projectCardView(project: ApiAdminProject) {
-  return {
-    href: `/projects/${project.slug}`,
-    accent: resolveAccent(project.accentColor),
-    typeLabel: project.projectType ?? null,
-    tags: project.tags.slice(0, 3),
-  };
-}
-
 /** Minimal shape needed to rank for {@link featuredSlugs}. */
 interface RankableProject {
   slug: string;
@@ -63,7 +40,7 @@ interface RankableProject {
 
 /**
  * Pinned projects first, then the most-recently-active `active` projects fill
- * the remaining slots. Drives the Hybrid layout's large cover cards.
+ * the remaining slots. Drives the home page's featured cards.
  */
 export function featuredSlugs(
   projects: RankableProject[],
@@ -76,27 +53,4 @@ export function featuredSlugs(
     .filter((p) => !p.featured && p.status === "active")
     .sort(byRecency);
   return new Set([...pinned, ...auto].slice(0, count).map((p) => p.slug));
-}
-
-/** Status label + color (uppercase mono label in the UI, no dot). */
-export function statusMeta(status: ProjectStatus): {
-  label: string;
-  color: string;
-} {
-  switch (status) {
-    case "active":
-      return { label: "Active", color: "#15803d" };
-    case "maintained":
-      return { label: "Maintained", color: "#0a8bc4" };
-    case "archived":
-      return { label: "Archived", color: NEUTRAL };
-  }
-}
-
-/** Created month, e.g. "Mar 2026". */
-export function formatCreated(dateString: string): string {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
 }
