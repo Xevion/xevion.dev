@@ -172,9 +172,16 @@
   let ready = $state(false);
   let webglFailed = $state(false);
 
+  let redrawStill: (() => void) | null = null;
+
   function addCleanup(fn: () => void) {
     cleanupFns.push(fn);
   }
+
+  $effect(() => {
+    void settings;
+    redrawStill?.();
+  });
 
   // Vertex shader - simple fullscreen quad
   const vertexShaderSource = `#version 300 es
@@ -684,6 +691,10 @@
     const noiseResolutionVec: [number, number] = [0, 0];
     const glyphResolutionVec: [number, number] = [0, 0];
 
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = motionQuery.matches;
+    let started = false;
+
     let canvasWidth = 0;
     let canvasHeight = 0;
 
@@ -709,6 +720,7 @@
         noiseResolutionVec[1] = noiseHeight;
         glyphResolutionVec[0] = width;
         glyphResolutionVec[1] = height;
+        if (reduced && started) draw();
       }
     };
 
@@ -777,7 +789,7 @@
     setStaticNoiseUniforms();
     setStaticGlyphUniforms();
 
-    function render() {
+    function draw() {
       // Check if settings changed (theme switch) and update static uniforms
       if (lastSettingsRef !== settings) {
         lastSettingsRef = settings;
@@ -829,7 +841,10 @@
         });
         readyRafIds.push(raf1);
       }
+    }
 
+    function render() {
+      draw();
       animationId = requestAnimationFrame(render);
     }
 
@@ -846,7 +861,7 @@
       } else {
         if (!isVisible) {
           isVisible = true;
-          animationId = requestAnimationFrame(render);
+          if (!reduced) animationId = requestAnimationFrame(render);
         }
       }
     };
@@ -856,8 +871,30 @@
       document.removeEventListener("visibilitychange", handleVisibilityChange),
     );
 
-    // Start rendering
-    render();
+    const handleMotionChange = () => {
+      reduced = motionQuery.matches;
+      if (reduced) {
+        if (animationId !== null) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+      } else if (isVisible && animationId === null) {
+        animationId = requestAnimationFrame(render);
+      }
+    };
+    motionQuery.addEventListener("change", handleMotionChange);
+    addCleanup(() =>
+      motionQuery.removeEventListener("change", handleMotionChange),
+    );
+
+    redrawStill = () => {
+      if (reduced) draw();
+    };
+    addCleanup(() => (redrawStill = null));
+
+    started = true;
+    if (reduced) draw();
+    else render();
 
     addCleanup(() => {
       if (animationId !== null) cancelAnimationFrame(animationId);

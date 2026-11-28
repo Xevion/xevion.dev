@@ -360,19 +360,12 @@
     };
 
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
-    addCleanup(() => window.removeEventListener("resize", resizeCanvas));
-
     const startTime = Date.now();
-    let animationId: number;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let animationId: number | undefined;
     let firstFrameRendered = false;
 
-    function render() {
-      if (document.hidden) {
-        animationId = requestAnimationFrame(render);
-        return;
-      }
-
+    function draw() {
       const time = ((Date.now() - startTime) / 1000) * timeScale;
 
       uniforms.set("u_resolution", [canvas.width, canvas.height]);
@@ -390,13 +383,38 @@
           });
         });
       }
-
-      animationId = requestAnimationFrame(render);
     }
 
-    render();
+    function loop() {
+      if (!document.hidden) draw();
+      animationId = requestAnimationFrame(loop);
+    }
 
-    addCleanup(() => cancelAnimationFrame(animationId));
+    function start() {
+      if (animationId === undefined) animationId = requestAnimationFrame(loop);
+    }
+
+    function stop() {
+      if (animationId === undefined) return;
+      cancelAnimationFrame(animationId);
+      animationId = undefined;
+    }
+
+    const onResize = () => {
+      resizeCanvas();
+      if (animationId === undefined) draw();
+    };
+    window.addEventListener("resize", onResize);
+    addCleanup(() => window.removeEventListener("resize", onResize));
+
+    const onMotionChange = () => (motionQuery.matches ? stop() : start());
+    motionQuery.addEventListener("change", onMotionChange);
+    addCleanup(() => motionQuery.removeEventListener("change", onMotionChange));
+
+    draw();
+    if (!motionQuery.matches) start();
+
+    addCleanup(stop);
     addCleanup(() => gl.getExtension("WEBGL_lose_context")?.loseContext());
   });
 
