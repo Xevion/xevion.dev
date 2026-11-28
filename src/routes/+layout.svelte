@@ -206,23 +206,19 @@
 </svelte:head>
 
 <!-- Persistent background layer - only for public routes -->
-<!-- These elements have view-transition-name to exclude them from page transitions -->
+<!-- Deliberately not given a view-transition-name: Firefox renders a named
+     group holding the WebGL canvas as empty, so the field would blank out on
+     every navigation. In the root group it stays visible throughout. -->
 {#if showGlobalBackground}
   <!-- Randomly chosen background component (Clouds or Dots) -->
   {#if backgroundComponent === "clouds"}
-    <Clouds style="view-transition-name: background" />
+    <Clouds />
   {:else if backgroundComponent === "dots"}
-    <Dots style="view-transition-name: background" />
+    <Dots />
   {/if}
 
-  <!-- Reading scrim sits above the background canvas, behind page content.
-       Named so it gets its own view-transition group — otherwise it falls into
-       `root`, which paints beneath the `background` group and vanishes mid-transition. -->
-  <div
-    class={scrimClass}
-    style="view-transition-name: scrim"
-    aria-hidden="true"
-  ></div>
+  <!-- Reading scrim sits above the background canvas, behind page content. -->
+  <div class={scrimClass} aria-hidden="true"></div>
 
   <!-- Header buttons - persistent across page transitions -->
   <SiteHeaderActions hasResume={Boolean(data?.settings?.identity?.resumeUrl)} />

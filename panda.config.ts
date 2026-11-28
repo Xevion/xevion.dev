@@ -902,11 +902,11 @@ export default defineConfig({
       mixBlendMode: "normal",
     },
     // Persistent elements excluded from page transitions
-    "::view-transition-old(background), ::view-transition-old(theme-toggle), ::view-transition-old(scrim), ::view-transition-old(scrollbar-h), ::view-transition-old(scrollbar-v)":
+    "::view-transition-old(theme-toggle), ::view-transition-old(scrollbar-h), ::view-transition-old(scrollbar-v)":
       {
         display: "none",
       },
-    "::view-transition-new(background), ::view-transition-new(theme-toggle), ::view-transition-new(scrim), ::view-transition-new(scrollbar-h), ::view-transition-new(scrollbar-v)":
+    "::view-transition-new(theme-toggle), ::view-transition-new(scrollbar-h), ::view-transition-new(scrollbar-v)":
       {
         animation: "none",
       },
