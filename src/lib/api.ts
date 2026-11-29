@@ -1,5 +1,6 @@
 import type {
   ApiAdminProject,
+  ApiOgCard,
   ApiTag,
   ApiTagWithCount,
   AdminStats,
@@ -201,4 +202,18 @@ export function getSessions(): ResultAsync<ApiSession[], ApiError> {
 
 export function revokeSession(id: string): ResultAsync<unknown, ApiError> {
   return apiRequest<unknown>(`/api/sessions/${id}`, "DELETE");
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): ResultAsync<{ revokedSessions: number }, ApiError> {
+  return apiRequest<{ revokedSessions: number }>("/api/password", "POST", {
+    currentPassword,
+    newPassword,
+  });
+}
+
+export function getOgCards(): ResultAsync<ApiOgCard[], ApiError> {
+  return apiRequest<ApiOgCard[]>("/api/previews", "GET");
 }

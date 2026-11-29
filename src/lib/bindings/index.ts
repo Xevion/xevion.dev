@@ -3,6 +3,7 @@ export type { AdminStats } from "./AdminStats";
 export type { ApiAccountSummary } from "./ApiAccountSummary";
 export type { ApiAdminProject } from "./ApiAdminProject";
 export type { ApiMediaVariant } from "./ApiMediaVariant";
+export type { ApiOgCard } from "./ApiOgCard";
 export type { ApiMediaVariants } from "./ApiMediaVariants";
 export type { ApiProject } from "./ApiProject";
 export type { ApiProjectDetail } from "./ApiProjectDetail";

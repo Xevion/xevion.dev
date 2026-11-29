@@ -7,7 +7,9 @@
     unsavedDot,
     unsavedLabel,
   } from "#lib/components/edit/styles.ts";
+  import { openDrawer } from "#lib/edit/drawer.ts";
   import { projectDraft } from "#lib/edit/project-draft.svelte.ts";
+  import { navigationGuard } from "#lib/edit/project-write.ts";
   import { editing } from "#lib/stores/editing.svelte.ts";
   import type { ApiProjectDetail } from "#lib/bindings/index.ts";
 
@@ -20,22 +22,26 @@
   // Leaving the page hands this component the next route's data (no project)
   // before it unmounts, so every read tolerates a missing project.
   const dirty = $derived(project ? projectDraft.isDirty(project) : false);
-  const settingsHref = $derived(project ? `/admin/projects/${project.id}` : "");
 
-  // The header outlives this page, so the bar holds the project it was built
-  // for rather than reading the live prop.
+  // The header outlives this page, so the bar reads the last project this page
+  // held rather than the live prop. The bar and the draft are tied to the
+  // project's id: a save that reloads the same project must not reset them.
+  let latest: ApiProjectDetail | undefined;
+  $effect.pre(() => {
+    if (project) latest = project;
+  });
+  const id = $derived(project?.id);
+
   $effect(() => {
-    const current = project;
-    if (!current) return;
+    if (!id) return;
     editing.bar = {
       get dirty() {
-        return projectDraft.isDirty(current);
+        return latest ? projectDraft.isDirty(latest) : false;
       },
       get saving() {
         return projectDraft.saving;
       },
-      settingsHref: `/admin/projects/${current.id}`,
-      save: () => void projectDraft.save(current),
+      save: () => latest && void projectDraft.save(latest),
       discard: () => projectDraft.reset(),
     };
     return () => {
@@ -44,8 +50,9 @@
     };
   });
 
-  beforeNavigate(({ cancel, type }) => {
-    if (type === "leave" || !dirty) return;
+  beforeNavigate(({ cancel, type, shallow }) => {
+    if (type === "leave" || shallow || !dirty || navigationGuard.suppressed)
+      return;
     if (!confirm("Discard unsaved changes?")) cancel();
   });
 
@@ -86,8 +93,9 @@
       Unsaved
     {/if}
   </span>
-  <a
-    href={settingsHref}
+  <button
+    type="button"
+    onclick={() => openDrawer({ kind: "project" })}
     class={cx(
       focusRing,
       css({
@@ -107,7 +115,7 @@
         textDecoration: "none",
         cursor: "pointer",
       }),
-    )}>Settings</a
+    )}>Settings</button
   >
   <button
     type="button"

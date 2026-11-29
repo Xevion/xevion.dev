@@ -1,5 +1,5 @@
 <script lang="ts">
-  import AccountMenu from "#lib/components/edit/AccountMenu.svelte";
+  import AccountButton from "#lib/components/edit/AccountButton.svelte";
   import EditStatus from "#lib/components/edit/EditStatus.svelte";
   import EditToggle from "#lib/components/edit/EditToggle.svelte";
   import type { ApiAccountSummary } from "#lib/bindings/index.ts";
@@ -22,5 +22,5 @@
 >
   <EditStatus />
   <EditToggle />
-  <AccountMenu {account} />
+  <AccountButton {account} />
 </div>

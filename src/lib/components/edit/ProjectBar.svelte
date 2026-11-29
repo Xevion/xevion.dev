@@ -7,6 +7,7 @@
     unsavedDot,
     unsavedLabel,
   } from "#lib/components/edit/styles.ts";
+  import { openDrawer } from "#lib/edit/drawer.ts";
   import { editing } from "#lib/stores/editing.svelte.ts";
   import IconSliders from "~icons/lucide/sliders-horizontal";
 
@@ -50,8 +51,9 @@
       {bar?.saving ? "Saving" : "Save"}
     </button>
   </div>
-  <a
-    href={bar?.settingsHref}
+  <button
+    type="button"
+    onclick={() => openDrawer({ kind: "project" })}
     aria-label="Project settings"
     class={cx(
       focusRing,
@@ -85,5 +87,5 @@
     <span class={css({ display: "none", lg: { display: "inline" } })}
       >Project settings</span
     >
-  </a>
+  </button>
 {/if}

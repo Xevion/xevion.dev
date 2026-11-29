@@ -1,7 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { ApiProjectDetail, ApiSiteSettings } from "#lib/bindings/index.ts";
 import { initialsOf } from "./initials.ts";
-import { normalizeText, projectUpdate, settingsUpdate } from "./payload.ts";
+import {
+  mergeSettings,
+  normalizeText,
+  projectUpdate,
+  settingsUpdate,
+} from "./payload.ts";
 
 const tag = (id: string) => ({
   id,
@@ -63,6 +68,77 @@ describe("projectUpdate", () => {
     const body = projectUpdate(project, { shortDescription: "Fresh" });
     expect(body.name).toBe("Old name");
     expect(body.shortDescription).toBe("Fresh");
+  });
+});
+
+describe("projectUpdate settings edits", () => {
+  test("changes only the edited fields and clears with an empty string", () => {
+    const body = projectUpdate(project, {
+      hidden: false,
+      demoUrl: "",
+      tagIds: ["t2"],
+      slug: "fresh-slug",
+    });
+    expect(body).toMatchObject({
+      name: "Old name",
+      hidden: false,
+      private: true,
+      featured: true,
+      slug: "fresh-slug",
+      demoUrl: "",
+      githubRepo: "xevion/thing",
+      tagIds: ["t2"],
+      relatedIds: ["r1", "r2"],
+    });
+  });
+});
+
+describe("mergeSettings", () => {
+  const link = (id: string, label: string, displayOrder: number) => ({
+    id,
+    platform: id,
+    label,
+    value: id,
+    icon: "",
+    visible: true,
+    displayOrder,
+  });
+  const fresh = {
+    identity: {
+      displayName: "Fresh name",
+      occupation: "B",
+      bio: "C",
+      siteTitle: "D",
+      resumeUrl: null,
+      resumeUploadedAt: null,
+    },
+    socialLinks: [link("a", "A", 0), link("b", "B", 1), link("c", "C", 2)],
+  } satisfies ApiSiteSettings;
+
+  test("keeps freshly stored identity fields and applies the site title", () => {
+    const next = mergeSettings(fresh, { siteTitle: "New title" });
+    expect(next.identity).toEqual({
+      ...fresh.identity,
+      siteTitle: "New title",
+    });
+    expect(next.socialLinks).toEqual(fresh.socialLinks);
+  });
+
+  test("reorders links, renumbers them and ignores ids that no longer exist", () => {
+    const next = mergeSettings(fresh, {
+      socialLinks: [
+        link("c", "C2", 9),
+        link("gone", "X", 1),
+        link("a", "A", 5),
+      ],
+    });
+    expect(
+      next.socialLinks.map((l) => [l.id, l.label, l.displayOrder]),
+    ).toEqual([
+      ["c", "C2", 0],
+      ["a", "A", 1],
+      ["b", "B", 2],
+    ]);
   });
 });
 

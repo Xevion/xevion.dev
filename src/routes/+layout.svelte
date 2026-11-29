@@ -15,6 +15,7 @@
   import { telemetry } from "#lib/telemetry/index.ts";
   import { morph } from "#lib/stores/morph.svelte.ts";
   import { editing } from "#lib/stores/editing.svelte.ts";
+  import { lazyModule } from "#lib/edit/lazy.svelte.ts";
   import Clouds from "#lib/components/Clouds.svelte";
   import Dots from "#lib/components/Dots.svelte";
   import SiteHeaderActions from "#lib/components/home/SiteHeaderActions.svelte";
@@ -76,6 +77,13 @@
   // that don't inherit the layout's metadata via SvelteKit's data merge.
   const metadata = $derived(
     page.data?.metadata ?? data?.metadata ?? defaultMetadata,
+  );
+
+  // Drawer code is fetched for the signed-in owner only, once editing is on or
+  // a drawer is asked for.
+  const drawers = lazyModule(
+    () => import("#lib/components/edit/drawers.ts"),
+    () => data?.user != null && (editing.on || !!page.state.drawer),
   );
 
   // The saved on/off preference is read once the owner is known to be signed in.
@@ -231,6 +239,11 @@
     hasResume={Boolean(data?.settings?.identity?.resumeUrl)}
     account={data?.user ?? null}
   />
+
+  {#if drawers.current && data?.user}
+    {@const DrawerHost = drawers.current.DrawerHost}
+    <DrawerHost />
+  {/if}
 {/if}
 
 <!-- Page content wrapper - this is what transitions between pages -->

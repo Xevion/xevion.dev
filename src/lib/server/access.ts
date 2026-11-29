@@ -26,6 +26,7 @@ const PRIVATE_API_READ_PREFIXES = [
   "/api/stats",
   "/api/github",
   "/api/session",
+  "/api/previews",
 ];
 
 /** API writes an anonymous client may make. */

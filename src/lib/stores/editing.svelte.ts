@@ -7,7 +7,6 @@ export type EditStatus =
 export interface EditBar {
   readonly dirty: boolean;
   readonly saving: boolean;
-  readonly settingsHref: string;
   save(): void;
   discard(): void;
 }

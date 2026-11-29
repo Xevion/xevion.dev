@@ -1,6 +1,4 @@
-import { refreshAll } from "$app/navigation";
-import { updateAdminProject } from "#lib/api.ts";
-import { projectUpdate } from "#lib/edit/payload.ts";
+import { writeProject } from "#lib/edit/project-write.ts";
 import { editing } from "#lib/stores/editing.svelte.ts";
 import type { ApiProjectDetail } from "#lib/bindings/index.ts";
 
@@ -45,12 +43,10 @@ class ProjectDraft {
     this.errors = {};
     editing.report({ kind: "saving", message: "Saving" });
 
-    const result = await updateAdminProject(
-      projectUpdate(project, {
-        name: this.name ?? undefined,
-        shortDescription: this.shortDescription ?? undefined,
-      }),
-    );
+    const result = await writeProject({
+      name: this.name ?? undefined,
+      shortDescription: this.shortDescription ?? undefined,
+    });
     if (result.isErr()) {
       const { fieldErrors, message } = result.error;
       this.errors = fieldErrors ?? { form: message };
@@ -59,7 +55,6 @@ class ProjectDraft {
       return false;
     }
 
-    await refreshAll();
     this.reset();
     editing.report({ kind: "saved", message: "Saved" });
     this.saving = false;

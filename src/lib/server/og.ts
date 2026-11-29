@@ -5,21 +5,11 @@ import type { Db } from "./db/index.ts";
 import { projects } from "./db/schema.ts";
 import OgImage from "#lib/components/OgImage.svelte";
 import { getAppLogger } from "#lib/logger.ts";
+import { apiError } from "./api.ts";
 import { loadOGFonts } from "#lib/og-fonts.ts";
-import type { OGImageSpec } from "#lib/og-types.ts";
+import { ogKey, type OGImageSpec, type StoredOgCard } from "#lib/og-types.ts";
 
 const logger = getAppLogger("og");
-
-export function ogKey(spec: OGImageSpec): string {
-  switch (spec.type) {
-    case "index":
-      return "og/index.png";
-    case "projects":
-      return "og/projects.png";
-    case "project":
-      return `og/project/${spec.id}.png`;
-  }
-}
 
 // Project cards are fetched with a `?v=<updatedAt>` bust, so they can be pinned. The shared cards
 // have a fixed URL and must expire.
@@ -94,6 +84,32 @@ async function generateOgImage(db: Db, spec: OGImageSpec): Promise<void> {
     },
   });
   logger.info("og image stored", { key, bytes: png.byteLength });
+}
+
+/** The card a preview request names, from its `type` and `id` query parameters. */
+export function parseOgSpec(params: URLSearchParams): OGImageSpec {
+  const type = params.get("type");
+  if (type === "index" || type === "projects") return { type };
+  if (type === "project") {
+    const id = params.get("id");
+    if (!id) apiError(400, "VALIDATION_ERROR", 'Missing "id" for project card');
+    return { type, id };
+  }
+  return apiError(400, "VALIDATION_ERROR", 'Missing or invalid "type"');
+}
+
+/** Cards currently stored in R2, keyed by object key. */
+export async function listStoredOgCards(): Promise<Map<string, StoredOgCard>> {
+  const stored = new Map<string, StoredOgCard>();
+  let cursor: string | undefined;
+  do {
+    const page = await env.BUCKET.list({ prefix: "og/", cursor });
+    for (const object of page.objects) {
+      stored.set(object.key, { size: object.size, uploaded: object.uploaded });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return stored;
 }
 
 /** Regenerates one OG card in the background (waitUntil); never throws. */
