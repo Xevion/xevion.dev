@@ -23,6 +23,8 @@
   <a href="/resume" class={cx(focusRing, ghostButton)}>Resume</a>
 {/snippet}
 
+<!-- Not given a view-transition-name: it changes width between pages, and
+     Firefox stretches a named group's image into the old box. -->
 <div
   class={css({
     position: "fixed",
@@ -41,7 +43,6 @@
       rounded: "8px",
     },
   })}
-  style="view-transition-name: theme-toggle"
 >
   {#if account && edit.current}
     {@const ProjectBar = edit.current.ProjectBar}

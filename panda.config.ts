@@ -909,13 +909,10 @@ export default defineConfig({
       mixBlendMode: "normal",
     },
     // Persistent elements excluded from page transitions
-    "::view-transition-old(theme-toggle), ::view-transition-old(scrollbar-h), ::view-transition-old(scrollbar-v)":
-      {
-        display: "none",
-      },
-    // The group too: the header changes width between pages (edit controls),
-    // and an animated group would stretch the new image into the old box.
-    "::view-transition-group(theme-toggle), ::view-transition-group(scrollbar-h), ::view-transition-group(scrollbar-v), ::view-transition-new(theme-toggle), ::view-transition-new(scrollbar-h), ::view-transition-new(scrollbar-v)":
+    "::view-transition-old(scrollbar-h), ::view-transition-old(scrollbar-v)": {
+      display: "none",
+    },
+    "::view-transition-group(scrollbar-h), ::view-transition-group(scrollbar-v), ::view-transition-new(scrollbar-h), ::view-transition-new(scrollbar-v)":
       {
         animation: "none",
       },
