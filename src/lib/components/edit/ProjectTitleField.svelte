@@ -12,7 +12,7 @@
 
 {#key projectDraft.epoch}
   <EditableText
-    value={project.name}
+    value={project?.name ?? ""}
     label="Project name"
     error={projectDraft.errors.name || null}
     oninput={(next) => projectDraft.setName(next)}

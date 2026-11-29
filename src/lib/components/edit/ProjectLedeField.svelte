@@ -16,7 +16,7 @@
 
 {#key projectDraft.epoch}
   <EditableText
-    value={project.shortDescription}
+    value={project?.shortDescription ?? ""}
     label="Short description"
     {error}
     oninput={(next) => projectDraft.setShortDescription(next)}

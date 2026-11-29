@@ -10,6 +10,7 @@
   import { editing } from "#lib/stores/editing.svelte.ts";
   import IconSliders from "~icons/lucide/sliders-horizontal";
 
+  // The page clears the bar while this block is still mounted, so reads must tolerate null.
   const bar = $derived(editing.bar);
 </script>
 
@@ -26,7 +27,7 @@
       md: { display: "flex" },
     })}
   >
-    {#if bar.dirty}
+    {#if bar?.dirty}
       <span class={unsavedLabel}>
         <span aria-hidden="true" class={unsavedDot}></span>
         Unsaved
@@ -34,23 +35,23 @@
     {/if}
     <button
       type="button"
-      disabled={!bar.dirty || bar.saving}
-      onclick={() => bar.discard()}
+      disabled={!bar?.dirty || bar?.saving}
+      onclick={() => bar?.discard()}
       class={cx(focusRing, ghostButton, dimWhenDisabled)}
     >
       Discard
     </button>
     <button
       type="button"
-      disabled={!bar.dirty || bar.saving}
-      onclick={() => bar.save()}
+      disabled={!bar?.dirty || bar?.saving}
+      onclick={() => bar?.save()}
       class={cx(focusRing, primaryButton)}
     >
-      {bar.saving ? "Saving" : "Save"}
+      {bar?.saving ? "Saving" : "Save"}
     </button>
   </div>
   <a
-    href={bar.settingsHref}
+    href={bar?.settingsHref}
     aria-label="Project settings"
     class={cx(
       focusRing,

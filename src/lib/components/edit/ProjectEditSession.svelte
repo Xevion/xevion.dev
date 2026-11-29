@@ -17,21 +17,25 @@
 
   let { project }: Props = $props();
 
-  const dirty = $derived(projectDraft.isDirty(project));
-  const settingsHref = $derived(`/admin/projects/${project.id}`);
+  // Leaving the page hands this component the next route's data (no project)
+  // before it unmounts, so every read tolerates a missing project.
+  const dirty = $derived(project ? projectDraft.isDirty(project) : false);
+  const settingsHref = $derived(project ? `/admin/projects/${project.id}` : "");
 
+  // The header outlives this page, so the bar holds the project it was built
+  // for rather than reading the live prop.
   $effect(() => {
+    const current = project;
+    if (!current) return;
     editing.bar = {
       get dirty() {
-        return dirty;
+        return projectDraft.isDirty(current);
       },
       get saving() {
         return projectDraft.saving;
       },
-      get settingsHref() {
-        return settingsHref;
-      },
-      save: () => void projectDraft.save(project),
+      settingsHref: `/admin/projects/${current.id}`,
+      save: () => void projectDraft.save(current),
       discard: () => projectDraft.reset(),
     };
     return () => {
