@@ -9,7 +9,6 @@
   import { OverlayScrollbars } from "overlayscrollbars";
   import { onMount } from "svelte";
   import { themeStore } from "#lib/stores/theme.svelte.ts";
-  import { authStore } from "#lib/stores/auth.svelte.ts";
   import { page } from "$app/state";
   import { afterNavigate, onNavigate } from "$app/navigation";
   import { telemetry } from "#lib/telemetry/index.ts";
@@ -146,9 +145,6 @@
   onMount(() => {
     // Initialize theme store
     themeStore.init();
-
-    // Initialize auth store (checks sessionStorage for the session flag)
-    authStore.init();
 
     // Initialize PostHog telemetry (page views tracked via afterNavigate)
     telemetry.init();

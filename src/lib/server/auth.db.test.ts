@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { users } from "./db/schema.ts";
 import { resetDb, testDb } from "./db/test-db.ts";
-import { changePassword, checkCredentials, createUser } from "./auth.ts";
+import {
+  changePassword,
+  checkCredentials,
+  createFirstUser,
+  createUser,
+} from "./auth.ts";
 import { createSession, resolveSession } from "./sessions.ts";
 
 const db = testDb();
@@ -9,6 +15,21 @@ let userId: number;
 beforeEach(async () => {
   await resetDb();
   userId = await createUser(db, "admin", "correct horse battery");
+});
+
+describe("createFirstUser", () => {
+  it("creates the first account and refuses every later one", async () => {
+    await resetDb();
+    const results = await Promise.all([
+      createFirstUser(db, "first", "correct horse battery"),
+      createFirstUser(db, "second", "correct horse battery"),
+    ]);
+    expect(results.filter((id) => id !== null)).toHaveLength(1);
+    expect(
+      await createFirstUser(db, "third", "correct horse battery"),
+    ).toBeNull();
+    expect(await db.select().from(users)).toHaveLength(1);
+  });
 });
 
 describe("changePassword", () => {

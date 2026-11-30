@@ -3,6 +3,7 @@
   import { goto } from "$app/navigation";
   import SocialIcon from "#lib/components/home/SocialIcon.svelte";
   import { focusRing } from "#lib/components/home/styles.ts";
+  import { isSafeHref } from "#lib/social-link.ts";
   import { telemetry } from "#lib/telemetry/index.ts";
   import type { ApiSocialLink } from "#lib/bindings/index.ts";
 
@@ -106,14 +107,16 @@
     {:else}
       {@const href =
         link.platform === "email" ? `mailto:${link.value}` : link.value}
-      <a
-        {href}
-        class={tileClass}
-        onclick={() => telemetry.trackExternalLink(href, "social")}
-      >
-        <SocialIcon platform={link.platform} class={iconClass} />
-        {NAMES[link.platform]}
-      </a>
+      {#if isSafeHref(href)}
+        <a
+          {href}
+          class={tileClass}
+          onclick={() => telemetry.trackExternalLink(href, "social")}
+        >
+          <SocialIcon platform={link.platform} class={iconClass} />
+          {NAMES[link.platform]}
+        </a>
+      {/if}
     {/if}
   {/each}
 </div>

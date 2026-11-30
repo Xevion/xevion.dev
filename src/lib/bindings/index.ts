@@ -1,5 +1,4 @@
-// Wire types shared by the API, the admin client and the CLI. Maintained by hand.
-export type { AdminStats } from "./AdminStats";
+// Wire types shared by the API and the in-page editor client. Maintained by hand.
 export type { ApiAccountSummary } from "./ApiAccountSummary";
 export type { ApiAdminProject } from "./ApiAdminProject";
 export type { ApiMediaVariant } from "./ApiMediaVariant";

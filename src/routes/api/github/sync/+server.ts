@@ -10,7 +10,7 @@ export const POST: RequestHandler = async ({ locals }) => {
   const db = locals.db;
   const enqueued = await enqueueAllGithubSyncs(db);
   waitUntil(
-    runGithubSync(db, 100).catch((cause: unknown) => {
+    runGithubSync(db).catch((cause: unknown) => {
       logger.error("manual github sync failed", { cause: String(cause) });
     }),
   );

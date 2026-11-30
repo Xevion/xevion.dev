@@ -26,6 +26,22 @@ export async function createUser(
   return row!.id;
 }
 
+/** Creates the first account only if none exists, atomically; null when another got there first. */
+export async function createFirstUser(
+  db: Db,
+  username: string,
+  password: string,
+): Promise<number | null> {
+  const passwordHash = await hashPassword(password);
+  const rows = await db.all<{ id: number }>(
+    sql`INSERT INTO users (username, password_hash, created_at)
+      SELECT ${username}, ${passwordHash}, unixepoch()
+      WHERE NOT EXISTS (SELECT 1 FROM users)
+      RETURNING id`,
+  );
+  return rows[0]?.id ?? null;
+}
+
 /** Returns the user id when the credentials match. */
 export async function checkCredentials(
   db: Db,

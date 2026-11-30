@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { type } from "arktype";
 import { eq } from "drizzle-orm";
 import { projectRelations, projects, socialLinks } from "./db/schema.ts";
 import { resetDb, testDb } from "./db/test-db.ts";
 import {
   addTagToProject,
-  getAdminStats,
   getProjectRowByRef,
   getVisibleProjectRow,
   insertProject,
@@ -15,7 +15,11 @@ import {
   type ProjectWrite,
 } from "./projects.ts";
 import { cleanRelatedIds, getRelatedProjects } from "./relations.ts";
-import { getSettings, updateSettings } from "./settings.ts";
+import {
+  getSettings,
+  SettingsInputSchema,
+  updateSettings,
+} from "./settings.ts";
 import {
   createTag,
   getRelatedTags,
@@ -153,6 +157,26 @@ describe("writes", () => {
     ).toEqual([z, x]);
   });
 
+  it("saves more tags and relations than one D1 statement can bind", async () => {
+    const tagIds = [];
+    for (let i = 0; i < 60; i++) tagIds.push((await tag(`t${i}`)).id);
+    const relatedIds = [];
+    for (let i = 0; i < 40; i++) relatedIds.push(await project(`R${i}`));
+
+    const id = await insertProject(db, write("Host"), tagIds, relatedIds);
+    expect(await getTagsForProject(db, id)).toHaveLength(60);
+
+    const fewer = tagIds.slice(5);
+    const reversed = [...relatedIds].reverse();
+    expect(
+      await replaceProject(db, id, write("Host"), fewer, reversed, false),
+    ).toBe(true);
+    expect(await getTagsForProject(db, id)).toHaveLength(55);
+    expect((await getRelatedProjects(db, id, true)).map((r) => r.id)).toEqual(
+      reversed,
+    );
+  });
+
   it("rejects a duplicate slug", async () => {
     await project("Same");
     await expect(project("Same")).rejects.toThrow(/UNIQUE/i);
@@ -193,6 +217,70 @@ describe("writes", () => {
     expect(row.githubNextSyncAt).toBeNull();
     expect(row.githubEtag).toBeNull();
     expect(row.githubErrorCount).toBe(0);
+  });
+
+  it("leaves updatedAt alone when a save changes nothing", async () => {
+    const t = await tag("rust");
+    const other = await project("Other");
+    const id = await insertProject(
+      db,
+      write("Host", { githubRepo: "a/b", githubRepoId: 1 }),
+      [t.id],
+      [other],
+    );
+    const stale = new Date(1_000_000_000_000);
+    const updatedAt = async () =>
+      (await getProjectRowByRef(db, id))!.updatedAt.getTime();
+    await db
+      .update(projects)
+      .set({ updatedAt: stale, githubSyncError: "rate limited" })
+      .where(eq(projects.id, id));
+
+    const same = write("Host", { githubRepo: "a/b", githubRepoId: 1 });
+    expect(await replaceProject(db, id, same, [t.id], [other], false)).toBe(
+      false,
+    );
+    expect(await updatedAt()).toBe(stale.getTime());
+    expect((await getProjectRowByRef(db, id))!.githubSyncError).toBe(
+      "rate limited",
+    );
+
+    const variants: [ProjectWrite, string[], string[]][] = [
+      [{ ...same, name: "Renamed" }, [t.id], [other]],
+      [{ ...same, terminalCast: { prompt: "$", lines: [] } }, [t.id], [other]],
+      [same, [], [other]],
+      [same, [t.id], []],
+    ];
+    for (const [changed, tagIds, related] of variants) {
+      await db
+        .update(projects)
+        .set({ updatedAt: stale })
+        .where(eq(projects.id, id));
+      expect(
+        await replaceProject(db, id, changed, tagIds, related, false),
+      ).toBe(true);
+      expect(await updatedAt()).toBeGreaterThan(stale.getTime());
+      await replaceProject(db, id, same, [t.id], [other], false);
+    }
+  });
+
+  it("leaves updatedAt alone when a tag link already matches", async () => {
+    const t = await tag("rust");
+    const id = await project("P");
+    const stale = new Date(1_000_000_000_000);
+    const updatedAt = async () =>
+      (await getProjectRowByRef(db, id))!.updatedAt.getTime();
+    const makeStale = () =>
+      db.update(projects).set({ updatedAt: stale }).where(eq(projects.id, id));
+
+    await makeStale();
+    await removeTagFromProject(db, id, t.id);
+    expect(await updatedAt()).toBe(stale.getTime());
+
+    await addTagToProject(db, id, t.id);
+    await makeStale();
+    await addTagToProject(db, id, t.id);
+    expect(await updatedAt()).toBe(stale.getTime());
   });
 
   it("bumps updatedAt when a tag is attached or detached", async () => {
@@ -243,19 +331,6 @@ describe("tags", () => {
   });
 });
 
-describe("stats", () => {
-  it("always reports every status", async () => {
-    await project("A", { status: "archived" });
-    const stats = await getAdminStats(db);
-    expect(stats.projectsByStatus).toEqual({
-      active: 0,
-      maintained: 0,
-      archived: 1,
-    });
-    expect(stats.totalProjects).toBe(1);
-  });
-});
-
 describe("settings", () => {
   it("updates social links by id and rejects unknown ids", async () => {
     const [link] = await db
@@ -300,7 +375,56 @@ describe("settings", () => {
       ),
     ).rejects.toMatchObject({ status: 404 });
     expect(
-      (await getSettings(db, "https://m.test")).identity.resumeUrl,
+      (await getSettings(db, "https://m.test", true)).identity.resumeUrl,
     ).toBeNull();
+  });
+
+  it("returns hidden social links only to the owner", async () => {
+    await db.insert(socialLinks).values([
+      {
+        platform: "github",
+        label: "GH",
+        value: "x",
+        icon: "i",
+        displayOrder: 0,
+      },
+      {
+        platform: "discord",
+        label: "D",
+        value: "y",
+        icon: "i",
+        visible: false,
+        displayOrder: 1,
+      },
+    ]);
+    const labels = async (admin: boolean) =>
+      (await getSettings(db, "https://m.test", admin)).socialLinks.map(
+        (l) => l.label,
+      );
+    expect(await labels(false)).toEqual(["GH"]);
+    expect(await labels(true)).toEqual(["GH", "D"]);
+  });
+
+  it("rejects a social link value with an executable scheme", () => {
+    const input = (value: string) => ({
+      identity: { displayName: "N", occupation: "O", bio: "B", siteTitle: "T" },
+      socialLinks: [
+        {
+          id: "1",
+          platform: "github",
+          label: "GH",
+          value,
+          icon: "i",
+          visible: true,
+          displayOrder: 0,
+        },
+      ],
+    });
+    expect(
+      SettingsInputSchema(input("https://github.com/x")),
+    ).not.toBeInstanceOf(type.errors);
+    expect(SettingsInputSchema(input("javascript:alert(1)"))).toBeInstanceOf(
+      type.errors,
+    );
   });
 });

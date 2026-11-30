@@ -22,6 +22,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
       bundle!.tags,
       bundle!.media,
       bundle!.related,
+      locals.user !== null,
     ),
   );
 };

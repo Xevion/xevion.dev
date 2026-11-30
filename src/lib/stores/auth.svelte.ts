@@ -10,20 +10,6 @@ interface SessionInfo {
 }
 
 class AuthStore {
-  private static STORAGE_KEY = "admin_session_active";
-
-  isAuthenticated = $state(false);
-  username = $state<string | null>(null);
-
-  init() {
-    if (typeof window === "undefined") return;
-
-    const stored = sessionStorage.getItem(AuthStore.STORAGE_KEY);
-    if (stored === "true") {
-      this.isAuthenticated = true;
-    }
-  }
-
   /** Resolves to null on success, or the failure so the caller can tell bad credentials from rate limiting. */
   async login(username: string, password: string): Promise<ApiError | null> {
     const result = await apiRequest<SessionInfo>(
@@ -34,45 +20,22 @@ class AuthStore {
     );
     if (result.isErr()) return result.error;
 
-    this.setSession(result.value.username);
     telemetry.identifyAdmin(result.value.username);
     return null;
   }
 
-  async logout(): Promise<void> {
+  /** Resolves to null once the session is revoked, or the failure when it may still be live. */
+  async logout(): Promise<ApiError | null> {
     const result = await apiRequest<null>("/api/logout", "POST", undefined, {
       redirectOnUnauthorized: false,
     });
     if (result.isErr()) {
       logger.error("Logout failed", { error: result.error });
+      // A 401 means the session was already gone, which is what signing out wanted.
+      if (result.error.status !== 401) return result.error;
     }
-    this.isAuthenticated = false;
-    this.username = null;
-    sessionStorage.removeItem(AuthStore.STORAGE_KEY);
     telemetry.reset();
-  }
-
-  async checkSession(): Promise<boolean> {
-    const result = await apiRequest<SessionInfo>(
-      "/api/session",
-      "GET",
-      undefined,
-      { redirectOnUnauthorized: false },
-    );
-    if (result.isOk()) {
-      this.isAuthenticated = true;
-      this.username = result.value.username;
-      return true;
-    }
-    this.isAuthenticated = false;
-    this.username = null;
-    return false;
-  }
-
-  setSession(username: string): void {
-    this.isAuthenticated = true;
-    this.username = username;
-    sessionStorage.setItem(AuthStore.STORAGE_KEY, "true");
+    return null;
   }
 }
 

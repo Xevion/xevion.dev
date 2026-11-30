@@ -46,7 +46,14 @@ export async function uploadResume(
   try {
     identity = await setResumeKey(db, key, env.MEDIA_BASE_URL);
   } catch (err) {
-    waitUntil(env.BUCKET.delete(key));
+    waitUntil(
+      env.BUCKET.delete(key).catch((cause: unknown) => {
+        logger.warn("orphaned resume left in bucket", {
+          key,
+          cause: String(cause),
+        });
+      }),
+    );
     throw err;
   }
 

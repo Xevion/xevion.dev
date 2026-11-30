@@ -19,6 +19,7 @@ import { getTagsForProject, getTagsForProjects } from "./tags.ts";
 async function withTagsAndMedia(
   db: Db,
   cores: ProjectCore[],
+  admin: boolean,
 ): Promise<ApiAdminProject[]> {
   if (cores.length === 0) return [];
   const ids = cores.map((p) => p.id);
@@ -27,7 +28,12 @@ async function withTagsAndMedia(
     listMediaForProjects(db, ids),
   ]);
   return cores.map((p) =>
-    toApiAdminProject(p, tagMap.get(p.id) ?? [], mediaMap.get(p.id) ?? []),
+    toApiAdminProject(
+      p,
+      tagMap.get(p.id) ?? [],
+      mediaMap.get(p.id) ?? [],
+      admin,
+    ),
   );
 }
 
@@ -37,7 +43,7 @@ export async function listProjects(
   admin: boolean,
   tagId?: string,
 ): Promise<ApiAdminProject[]> {
-  return withTagsAndMedia(db, await listProjectCores(db, admin, tagId));
+  return withTagsAndMedia(db, await listProjectCores(db, admin, tagId), admin);
 }
 
 export async function getAdminProject(
@@ -45,7 +51,7 @@ export async function getAdminProject(
   projectId: string,
 ): Promise<ApiAdminProject | null> {
   const core = await getProjectCore(db, projectId);
-  return core ? (await withTagsAndMedia(db, [core]))[0]! : null;
+  return core ? (await withTagsAndMedia(db, [core], true))[0]! : null;
 }
 
 export interface ProjectBundle {

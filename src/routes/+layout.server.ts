@@ -7,7 +7,11 @@ import type { LayoutServerLoad } from "./$types";
 export const trailingSlash = "never";
 
 export const load: LayoutServerLoad = async ({ url, locals }) => {
-  const settings = await getSettings(locals.db, env.MEDIA_BASE_URL);
+  const settings = await getSettings(
+    locals.db,
+    env.MEDIA_BASE_URL,
+    locals.user !== null,
+  );
 
   return {
     settings,

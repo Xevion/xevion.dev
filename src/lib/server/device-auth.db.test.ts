@@ -16,6 +16,7 @@ import {
   CLI_TOKEN_PREFIX,
   CLI_SESSION_TTL_MS,
   createSession,
+  requireBrowserSession,
   resolveSession,
 } from "./sessions.ts";
 
@@ -151,6 +152,26 @@ describe("resolveSession lifetime", () => {
     );
     expect(expiry(browser.id)).toBe(
       Math.floor(nearEnd.getTime() / 1000) * 1000,
+    );
+  });
+});
+
+describe("requireBrowserSession", () => {
+  it("admits a browser session and refuses a CLI token or no session", async () => {
+    const browser = await createSession(db, userId, "browser");
+    const cli = await createSession(db, userId, "cli");
+    const user = async (token: string) =>
+      (await resolveSession(db, token))!.user;
+
+    expect(requireBrowserSession(await user(browser.token)).sessionId).toBe(
+      browser.id,
+    );
+    const cliUser = await user(cli.token);
+    expect(() => requireBrowserSession(cliUser)).toThrow(
+      expect.objectContaining({ status: 403 }),
+    );
+    expect(() => requireBrowserSession(null)).toThrow(
+      expect.objectContaining({ status: 401 }),
     );
   });
 });

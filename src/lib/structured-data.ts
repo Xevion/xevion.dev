@@ -67,7 +67,7 @@ export function projectJsonLdScript(
     "@type": "SoftwareSourceCode",
     name: project.name,
     description: project.shortDescription,
-    ...(project.githubRepo
+    ...(project.githubRepo && !project.private
       ? { codeRepository: `https://github.com/${project.githubRepo}` }
       : {}),
     ...(project.tags.length > 0

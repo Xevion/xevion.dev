@@ -9,7 +9,7 @@ import {
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ locals }) =>
-  ok(await getSettings(locals.db, env.MEDIA_BASE_URL));
+  ok(await getSettings(locals.db, env.MEDIA_BASE_URL, locals.user !== null));
 
 export const PUT: RequestHandler = async ({ request, locals }) => {
   const input = await parseJsonBody(request, SettingsInputSchema);

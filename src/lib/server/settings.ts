@@ -6,9 +6,16 @@ import type {
   ApiSiteSettings,
   ApiSocialLink,
 } from "#lib/bindings/index.ts";
+import { hasAllowedScheme } from "#lib/social-link.ts";
 import { apiError } from "./api.ts";
 import type { Db } from "./db/index.ts";
 import { siteIdentity, socialLinks } from "./db/schema.ts";
+
+const linkValue = type("string").narrow(
+  (value, ctx) =>
+    hasAllowedScheme(value) ||
+    ctx.mustBe("an http(s) or mailto URL, or a value without a scheme"),
+);
 
 export const SettingsInputSchema = type({
   identity: {
@@ -21,7 +28,7 @@ export const SettingsInputSchema = type({
     id: "string",
     platform: "string",
     label: "string",
-    value: "string",
+    value: linkValue,
     icon: "string",
     visible: "boolean",
     displayOrder: "number.integer",
@@ -74,9 +81,11 @@ function toApiSocialLink(row: typeof socialLinks.$inferSelect): ApiSocialLink {
   };
 }
 
+/** Links marked not visible are returned only to the signed-in owner. */
 export async function getSettings(
   db: Db,
   mediaBaseUrl: string,
+  admin: boolean,
 ): Promise<ApiSiteSettings> {
   const [identity, links] = await Promise.all([
     db.select().from(siteIdentity).where(eq(siteIdentity.id, 1)).get(),
@@ -84,7 +93,9 @@ export async function getSettings(
   ]);
   return {
     identity: toApiIdentity(identity ?? FALLBACK_IDENTITY, mediaBaseUrl),
-    socialLinks: links.map(toApiSocialLink),
+    socialLinks: links
+      .filter((link) => admin || link.visible)
+      .map(toApiSocialLink),
   };
 }
 
@@ -122,7 +133,7 @@ export async function updateSettings(
     ),
   ];
   await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
-  return getSettings(db, mediaBaseUrl);
+  return getSettings(db, mediaBaseUrl, true);
 }
 
 export async function getResumeKey(db: Db): Promise<string | null> {

@@ -49,3 +49,44 @@ export class SqlScript {
     );
   }
 }
+
+/** Refuses to emit into a database that already holds projects or tags unless forced. */
+export async function assertEmptyTarget(
+  target: string,
+  force: boolean,
+): Promise<void> {
+  if (force) return;
+  if (target !== "local" && target !== "remote")
+    throw new Error("--target must be local or remote");
+
+  const proc = Bun.spawn(
+    [
+      "bunx",
+      "wrangler",
+      "d1",
+      "execute",
+      "xevion-dev",
+      `--${target}`,
+      "--json",
+      "--command",
+      "SELECT (SELECT count(*) FROM projects) + (SELECT count(*) FROM tags) AS n",
+    ],
+    { stdout: "pipe", stderr: "inherit" },
+  );
+  const [out, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    proc.exited,
+  ]);
+  const rows =
+    code === 0
+      ? (JSON.parse(out) as { results: { n: number }[] }[])[0]?.results
+      : undefined;
+  if (!rows?.[0])
+    throw new Error(
+      `could not read the ${target} database to confirm it is empty; fix that or pass --force`,
+    );
+  if (rows[0].n > 0)
+    throw new Error(
+      `the ${target} database already has projects or tags, and this import would overwrite or collide with them; pass --force to run anyway`,
+    );
+}

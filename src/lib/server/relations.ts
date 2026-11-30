@@ -45,6 +45,9 @@ export function cleanRelatedIds(projectId: string, ids: string[]): string[] {
   return [...new Set(ids)].filter((id) => id !== projectId);
 }
 
+/** Three bound parameters per row against D1's 100 per statement. */
+const RELATION_ROWS_PER_INSERT = 30;
+
 /** Statements that replace a project's related list; run them inside a batch. */
 export function replaceRelationStatements(
   db: Db,
@@ -56,17 +59,13 @@ export function replaceRelationStatements(
       .delete(projectRelations)
       .where(eq(projectRelations.projectId, projectId)),
   ];
-  if (relatedIds.length > 0) {
-    statements.push(
-      db.insert(projectRelations).values(
-        relatedIds.map((relatedProjectId, position) => ({
-          projectId,
-          relatedProjectId,
-          position,
-        })),
-      ),
-    );
-  }
+  const rows = relatedIds.map((relatedProjectId, position) => ({
+    projectId,
+    relatedProjectId,
+    position,
+  }));
+  for (const part of chunk(rows, RELATION_ROWS_PER_INSERT))
+    statements.push(db.insert(projectRelations).values(part));
   return statements;
 }
 

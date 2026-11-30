@@ -3,6 +3,9 @@
 //   bun scripts/import-pg.ts --url postgres://... --admin-user admin --out import.sql
 //   bunx wrangler d1 execute xevion-dev --remote --file import.sql
 //
+// It refuses to run when the --target database (remote by default) already has projects or tags,
+// unless --force is passed.
+//
 // Reads every table the new schema keeps and writes SQLite INSERTs in foreign-key order. The admin
 // account is recreated with a fresh PBKDF2 hash because Workers cannot verify the old argon2 hash;
 // the password comes from XEVION_ADMIN_PASSWORD or an interactive prompt. Only unexpired CLI
@@ -10,14 +13,17 @@
 import { SQL } from "bun";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { MIN_PASSWORD_LENGTH } from "../src/lib/server/auth.ts";
 import { hashPassword } from "../src/lib/server/crypto.ts";
-import { SqlScript } from "./sql.ts";
+import { SqlScript, assertEmptyTarget } from "./sql.ts";
 
 const { values: args } = parseArgs({
   options: {
     url: { type: "string" },
     out: { type: "string", default: "import.sql" },
     "admin-user": { type: "string", default: "admin" },
+    target: { type: "string", default: "remote" },
+    force: { type: "boolean", default: false },
   },
 });
 
@@ -26,8 +32,10 @@ if (!url) throw new Error("pass --url or set DATABASE_URL");
 
 const password =
   process.env.XEVION_ADMIN_PASSWORD ?? prompt("New admin password:");
-if (!password || password.length < 8)
-  throw new Error("admin password must be 8+ characters");
+if (!password || password.length < MIN_PASSWORD_LENGTH)
+  throw new Error(`admin password must be ${MIN_PASSWORD_LENGTH}+ characters`);
+
+await assertEmptyTarget(args.target, args.force);
 
 const pg = new SQL(url);
 

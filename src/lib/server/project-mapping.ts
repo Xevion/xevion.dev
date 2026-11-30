@@ -65,6 +65,7 @@ export function toApiAdminProject(
   p: ProjectCore,
   tags: ApiTag[],
   media: ApiProjectMedia[],
+  admin: boolean,
 ): ApiAdminProject {
   const out: ApiAdminProject = {
     ...toApiProject(p),
@@ -77,12 +78,13 @@ export function toApiAdminProject(
     private: p.private,
     featured: p.featured,
   };
-  if (p.githubRepo) out.githubRepo = p.githubRepo;
+  if (p.githubRepo && (admin || !p.private)) out.githubRepo = p.githubRepo;
   if (p.demoUrl) out.demoUrl = p.demoUrl;
   if (p.projectType) out.projectType = p.projectType;
   if (p.accentColor) out.accentColor = p.accentColor;
-  if (p.githubSyncedAt) out.githubSyncedAt = p.githubSyncedAt.toISOString();
-  if (p.githubSyncError) out.githubSyncError = p.githubSyncError;
+  if (admin && p.githubSyncedAt)
+    out.githubSyncedAt = p.githubSyncedAt.toISOString();
+  if (admin && p.githubSyncError) out.githubSyncError = p.githubSyncError;
   return out;
 }
 
@@ -91,9 +93,10 @@ export function toApiProjectDetail(
   tags: ApiTag[],
   media: ApiProjectMedia[],
   related: ApiRelatedProject[],
+  admin: boolean,
 ): ApiProjectDetail {
   const out: ApiProjectDetail = {
-    ...toApiAdminProject(p, tags, media),
+    ...toApiAdminProject(p, tags, media, admin),
     updatedAt: p.updatedAt.toISOString(),
     related,
   };

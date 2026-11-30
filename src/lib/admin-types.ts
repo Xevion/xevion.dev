@@ -39,9 +39,3 @@ export interface CreateTagData {
 export interface UpdateTagData extends CreateTagData {
   id: string;
 }
-
-// Vestigial — auth is cookie-based, not token-based
-export interface AuthSession {
-  token: string;
-  expiresAt: string;
-}

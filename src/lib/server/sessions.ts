@@ -3,6 +3,7 @@ import type { Db } from "./db/index.ts";
 import { sessions, users } from "./db/schema.ts";
 import { randomToken, sha256Hex } from "./crypto.ts";
 import type { ApiSession } from "#lib/bindings/index.ts";
+import { apiError } from "./api.ts";
 
 // Kept free of $app/* so workerd db tests can import it without the SvelteKit plugin.
 
@@ -13,6 +14,14 @@ export interface AuthUser {
   username: string;
   sessionId: string;
   sessionKind: SessionKind;
+}
+
+/** Actions that mint or revoke credentials need a browser session, never a CLI token. */
+export function requireBrowserSession(user: AuthUser | null): AuthUser {
+  if (!user) apiError(401, "UNAUTHORIZED", "authentication required");
+  if (user.sessionKind !== "browser")
+    apiError(403, "FORBIDDEN", "a browser session is required");
+  return user;
 }
 
 const HOUR = 3600_000;

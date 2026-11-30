@@ -1,9 +1,16 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { isDeepStrictEqual } from "node:util";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { AdminStats, TerminalCast } from "#lib/bindings/index.ts";
+import type { TerminalCast } from "#lib/bindings/index.ts";
 import type { TocItem } from "#lib/tiptap/toc.ts";
+import { chunk } from "./chunk.ts";
 import type { Db } from "./db/index.ts";
-import { PROJECT_STATUSES, projectTags, projects, tags } from "./db/schema.ts";
+import {
+  PROJECT_STATUSES,
+  projectRelations,
+  projectTags,
+  projects,
+} from "./db/schema.ts";
 import type { ProjectCore } from "./project-mapping.ts";
 import { replaceRelationStatements } from "./relations.ts";
 import { isUuid } from "./slug.ts";
@@ -126,6 +133,9 @@ export interface ProjectWrite {
   toc: TocItem[] | null;
 }
 
+/** Two bound parameters per row against D1's 100 per statement. */
+const TAG_ROWS_PER_INSERT = 45;
+
 function tagStatements(
   db: Db,
   projectId: string,
@@ -134,11 +144,11 @@ function tagStatements(
   const statements: BatchItem<"sqlite">[] = [
     db.delete(projectTags).where(eq(projectTags.projectId, projectId)),
   ];
-  if (tagIds.length > 0) {
+  for (const part of chunk(tagIds, TAG_ROWS_PER_INSERT)) {
     statements.push(
       db
         .insert(projectTags)
-        .values(tagIds.map((tagId) => ({ projectId, tagId }))),
+        .values(part.map((tagId) => ({ projectId, tagId }))),
     );
   }
   return statements;
@@ -173,24 +183,65 @@ export async function insertProject(
   return id;
 }
 
-/** Replaces every editorial field, the tags and the relations in one atomic batch. */
 type ContentField = "detailContent" | "renderedHtml" | "toc";
+type ProjectUpdate = Omit<ProjectWrite, ContentField> &
+  Partial<Pick<ProjectWrite, ContentField>>;
 
+/** True when every field the write sets already holds that value; undefined fields are left alone. */
+function sameFields(row: ProjectRow, write: ProjectUpdate): boolean {
+  return (Object.keys(write) as (keyof ProjectUpdate)[]).every(
+    (key) =>
+      write[key] === undefined || isDeepStrictEqual(write[key], row[key]),
+  );
+}
+
+/**
+ * Replaces every editorial field, the tags and the relations in one atomic batch.
+ * Returns false, writing nothing and leaving `updatedAt` alone, when the stored project already matches.
+ */
 export async function replaceProject(
   db: Db,
   id: string,
-  write: Omit<ProjectWrite, ContentField> &
-    Partial<Pick<ProjectWrite, ContentField>>,
+  write: ProjectUpdate,
   tagIds: string[],
   relatedIds: string[],
   repoChanged: boolean,
-): Promise<void> {
+): Promise<boolean> {
+  const [row, storedTags, storedRelated] = await Promise.all([
+    getProjectRowByRef(db, id),
+    db
+      .select({ id: projectTags.tagId })
+      .from(projectTags)
+      .where(eq(projectTags.projectId, id)),
+    db
+      .select({ id: projectRelations.relatedProjectId })
+      .from(projectRelations)
+      .where(eq(projectRelations.projectId, id))
+      .orderBy(asc(projectRelations.position)),
+  ]);
+  if (!row) return false;
+  const storedTagIds = new Set(storedTags.map((t) => t.id));
+  if (
+    !repoChanged &&
+    sameFields(row, write) &&
+    storedTagIds.size === tagIds.length &&
+    tagIds.every((t) => storedTagIds.has(t)) &&
+    isDeepStrictEqual(
+      storedRelated.map((r) => r.id),
+      relatedIds,
+    )
+  )
+    return false;
+
   await batch(db, [
     db
       .update(projects)
       .set({
         ...write,
         updatedAt: new Date(),
+        ...("detailContent" in write
+          ? { contentVersion: sql`${projects.contentVersion} + 1` }
+          : {}),
         ...(repoChanged
           ? {
               githubNextSyncAt: null,
@@ -205,28 +256,48 @@ export async function replaceProject(
     ...tagStatements(db, id, tagIds),
     ...replaceRelationStatements(db, id, relatedIds),
   ]);
+  return true;
 }
 
 export async function deleteProject(db: Db, id: string): Promise<void> {
   await db.delete(projects).where(eq(projects.id, id)).run();
 }
 
+async function hasTag(
+  db: Db,
+  projectId: string,
+  tagId: string,
+): Promise<boolean> {
+  const row = await db
+    .select({ tagId: projectTags.tagId })
+    .from(projectTags)
+    .where(
+      and(eq(projectTags.projectId, projectId), eq(projectTags.tagId, tagId)),
+    )
+    .get();
+  return row !== undefined;
+}
+
+/** A tag already attached leaves the project untouched. */
 export async function addTagToProject(
   db: Db,
   projectId: string,
   tagId: string,
 ): Promise<void> {
+  if (await hasTag(db, projectId, tagId)) return;
   await batch(db, [
     db.insert(projectTags).values({ projectId, tagId }).onConflictDoNothing(),
     touchProjectQuery(db, projectId),
   ]);
 }
 
+/** A tag that is not attached leaves the project untouched. */
 export async function removeTagFromProject(
   db: Db,
   projectId: string,
   tagId: string,
 ): Promise<void> {
+  if (!(await hasTag(db, projectId, tagId))) return;
   await batch(db, [
     db
       .delete(projectTags)
@@ -256,28 +327,6 @@ export async function storeRenderedContent(
     })
     .where(eq(projects.id, projectId))
     .run();
-}
-
-export async function getAdminStats(db: Db): Promise<AdminStats> {
-  const [byStatus, tagCount] = await Promise.all([
-    db
-      .select({ status: projects.status, n: sql<number>`count(*)` })
-      .from(projects)
-      .groupBy(projects.status),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(tags)
-      .get(),
-  ]);
-  const projectsByStatus: Record<string, number> = Object.fromEntries(
-    PROJECT_STATUSES.map((s) => [s, 0]),
-  );
-  let totalProjects = 0;
-  for (const row of byStatus) {
-    projectsByStatus[row.status] = row.n;
-    totalProjects += row.n;
-  }
-  return { totalProjects, projectsByStatus, totalTags: tagCount?.n ?? 0 };
 }
 
 export interface SitemapEntry {

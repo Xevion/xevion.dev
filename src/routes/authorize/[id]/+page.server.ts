@@ -1,10 +1,10 @@
 import { fail } from "@sveltejs/kit";
-import { apiError } from "#lib/server/api.ts";
 import {
   approveDeviceAuth,
   denyDeviceAuth,
   peekDeviceAuth,
 } from "#lib/server/device-auth.ts";
+import { requireBrowserSession } from "#lib/server/sessions.ts";
 import { getAppLogger } from "#lib/logger.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -26,8 +26,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 export const actions: Actions = {
   approve: async ({ request, params, locals }) => {
-    const user = locals.user;
-    if (!user) apiError(401, "UNAUTHORIZED", "authentication required");
+    const user = requireBrowserSession(locals.user);
 
     const code = String((await request.formData()).get("code") ?? "");
     if (!code.trim())
@@ -52,7 +51,7 @@ export const actions: Actions = {
   },
 
   deny: async ({ params, locals }) => {
-    if (!locals.user) apiError(401, "UNAUTHORIZED", "authentication required");
+    requireBrowserSession(locals.user);
     const denied = await denyDeviceAuth(locals.db, params.id);
     if (!denied)
       return fail(409, { message: "This request was already resolved." });

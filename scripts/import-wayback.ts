@@ -8,18 +8,25 @@
 // related projects. List fields come from the homepage (the newest capture); content comes from
 // the newest detail capture. Hidden projects were never served anonymously, so they cannot be
 // recovered. Media rows point at the R2 objects, which survived because R2 was never on Railway.
+//
+// The script replaces rows, which cascades over a live database's media, tags and relations, so it
+// refuses to run when the --target database (remote by default) already has projects or tags,
+// unless --force is passed.
 import { existsSync, mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
 import vm from "node:vm";
-import { SqlScript } from "./sql.ts";
+import { SqlScript, assertEmptyTarget } from "./sql.ts";
 
 const { values: args } = parseArgs({
   options: {
     cache: { type: "string", default: ".wayback" },
     out: { type: "string", default: "wayback.sql" },
     at: { type: "string", default: "20261128" },
+    target: { type: "string", default: "remote" },
+    force: { type: "boolean", default: false },
   },
 });
+await assertEmptyTarget(args.target, args.force);
 const cache = args.cache;
 mkdirSync(cache, { recursive: true });
 

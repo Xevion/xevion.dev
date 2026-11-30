@@ -236,8 +236,9 @@ export async function updateProject(
   // An omitted body keeps the stored one, so a metadata edit cannot clobber a concurrent content save.
   const { detailContent, renderedHtml, toc, ...metadata } = write;
 
+  let changed: boolean;
   try {
-    await replaceProject(
+    changed = await replaceProject(
       db,
       existing.id,
       input.detailContent === undefined
@@ -251,12 +252,14 @@ export async function updateProject(
     if (isUniqueViolation(err)) apiError(409, "CONFLICT", SLUG_CONFLICT);
     throw err;
   }
-  logger.info("project updated", {
-    projectId: existing.id,
-    slug: write.slug,
-    repoChanged,
-  });
-  scheduleOgImage(db, { type: "project", id: existing.id });
+  if (changed) {
+    logger.info("project updated", {
+      projectId: existing.id,
+      slug: write.slug,
+      repoChanged,
+    });
+    scheduleOgImage(db, { type: "project", id: existing.id });
+  }
   return (await getAdminProject(db, existing.id))!;
 }
 

@@ -2,10 +2,9 @@ import { fail, redirect } from "@sveltejs/kit";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  createUser,
+  createFirstUser,
   hasAnyUser,
 } from "#lib/server/auth.ts";
-import { isUniqueViolation } from "#lib/server/db/index.ts";
 import { createSession } from "#lib/server/sessions.ts";
 import { setSessionCookie } from "#lib/server/session-cookie.ts";
 import { getAppLogger } from "#lib/logger.ts";
@@ -45,18 +44,13 @@ export const actions: Actions = {
         message: "Setup has already been completed.",
       });
 
-    let userId: number;
-    try {
-      userId = await createUser(locals.db, username, password);
-    } catch (cause) {
-      if (isUniqueViolation(cause))
-        return fail(409, {
-          username,
-          fieldErrors: {},
-          message: "Setup has already been completed.",
-        });
-      throw cause;
-    }
+    const userId = await createFirstUser(locals.db, username, password);
+    if (userId === null)
+      return fail(409, {
+        username,
+        fieldErrors: {},
+        message: "Setup has already been completed.",
+      });
 
     const { token, expiresAt } = await createSession(
       locals.db,
