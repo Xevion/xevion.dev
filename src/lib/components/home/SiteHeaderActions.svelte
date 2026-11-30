@@ -28,19 +28,20 @@
 <div
   class={css({
     position: "fixed",
-    top: "6px",
-    right: "8px",
+    top: "2px",
+    right: "4px",
     zIndex: 50,
     display: "flex",
     alignItems: "center",
     gap: "4px",
-    rounded: "12px",
+    p: "4px",
+    rounded: "26px",
     bg: "bg.primary/80",
     backdropFilter: "blur(8px)",
     md: {
-      top: "16px",
-      right: "max(8px, calc(50vw - 520px))",
-      rounded: "8px",
+      top: "12px",
+      right: "max(4px, calc(50vw - 524px))",
+      rounded: "24px",
     },
   })}
 >
