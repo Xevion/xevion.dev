@@ -62,8 +62,6 @@ export default defineConfig({
     extend: {
       tokens: {
         colors: {
-          // Extra zinc shade not in default palette
-          "zinc.850": { value: "#1d1d20" },
           // Controls layered over media (lightbox, gallery tiles). Theme-
           // independent — they always sit on imagery, not the page surface.
           overlay: {
@@ -94,20 +92,11 @@ export default defineConfig({
         },
         fonts: {
           inter: { value: '"Inter Variable", sans-serif' },
-          hanken: { value: '"Hanken Grotesk", sans-serif' },
           schibsted: { value: '"Schibsted Grotesk Variable", sans-serif' },
           geist: { value: '"Geist Mono", ui-monospace, monospace' },
         },
         fontSizes: {
-          "10xl": { value: "10rem" },
-          // Named ramp for the redesign's recurring (3+×) sizes. One-offs (the
-          // 38px hero h1, 28px mobile h1, 18.5px lede) stay arbitrary px.
-          meta: { value: "11px" }, // mono meta: ages, slugs, related type
-          metaLg: { value: "11.5px" }, // status label, mobile pill
           caption: { value: "12.5px" }, // figcaptions, terminal body
-          bodySm: { value: "13.5px" }, // rail facts, card/row blurb, buttons
-          body: { value: "15.5px" }, // prose paragraph
-          title: { value: "16.5px" }, // card + row project title
         },
       },
       semanticTokens: {
@@ -131,9 +120,6 @@ export default defineConfig({
           border: {
             DEFAULT: {
               value: { base: "#e4e4e7", _dark: "#27272a" },
-            },
-            subtle: {
-              value: { base: "#f4f4f5", _dark: "#18181b" },
             },
             // Faint divider/rule hairline (section underlines, rail edges).
             hairline: {
@@ -204,50 +190,6 @@ export default defineConfig({
         },
         "type.small": {
           value: { fontSize: "13px", lineHeight: "1.4" },
-        },
-        // Uppercase mono micro-label (rail fact labels, "Built with").
-        "label.micro": {
-          value: {
-            fontFamily: "geist",
-            fontSize: "10px",
-            fontWeight: "500",
-            letterSpacing: "0.07em",
-            textTransform: "uppercase",
-            color: "zinc.400",
-          },
-        },
-        // Section heading (Gallery head + prose <h2>s).
-        "heading.section": {
-          value: {
-            fontSize: "19px",
-            fontWeight: "700",
-            letterSpacing: "-0.01em",
-            color: "zinc.900",
-            _dark: { color: "white" },
-          },
-        },
-        // Uppercase mono section eyebrow ("Related work").
-        "label.eyebrow": {
-          value: {
-            fontFamily: "geist",
-            fontSize: "13px",
-            fontWeight: "500",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            color: "zinc.400",
-          },
-        },
-        // Uppercase mono status label (rail + mobile summary). Caller sets the
-        // color (status hue); the rest of the recipe is shared so the three
-        // former copies of this rule can't drift.
-        "label.status": {
-          value: {
-            fontFamily: "geist",
-            fontSize: "metaLg",
-            fontWeight: "500",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-          },
         },
       },
       recipes: {

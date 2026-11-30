@@ -28,7 +28,7 @@ export default defineConfig({
       paths: {
         relative: false /* Required for PostHog session replay with SSR */,
       },
-      // Keeps the full route list (admin included) out of the public client bundle.
+      // Keeps the full route list out of the public client bundle.
       router: { resolution: "server" },
       version: { pollInterval: 300_000 },
     }),
