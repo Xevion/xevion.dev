@@ -5,13 +5,18 @@ import { env, waitUntil } from "cloudflare:workers";
 import { getDb } from "#lib/server/db/index.ts";
 import { resolveSession } from "#lib/server/sessions.ts";
 import { hasAnyUser } from "#lib/server/auth.ts";
-import { isApiPath, resolveAccess } from "#lib/server/access.ts";
+import {
+  decodePathname,
+  isApiPath,
+  resolveAccess,
+} from "#lib/server/access.ts";
 import { jsonifyErrorResponse } from "#lib/server/api.ts";
 import {
   clearSessionCookie,
   SESSION_COOKIE,
 } from "#lib/server/session-cookie.ts";
 import { safeNextPath } from "#lib/redirects.ts";
+import { constantTimeEqual } from "#lib/server/crypto.ts";
 import { getAppLogger } from "#lib/logger.ts";
 import type { AuthUser } from "#lib/server/sessions.ts";
 
@@ -74,13 +79,26 @@ function earlyRedirect(url: URL): string | null {
   if (ALIAS_HOSTS.has(url.hostname))
     return `${env.SITE_ORIGIN}${url.pathname}${url.search}`;
   if (url.pathname.endsWith(".html") && !url.pathname.startsWith("/_app/")) {
-    const stripped = url.pathname.slice(0, -".html".length);
+    // Leading slashes collapse so the target can never be read as a protocol-relative URL.
+    const stripped = url.pathname
+      .slice(0, -".html".length)
+      .replace(/^\/{2,}/, "/");
     const path = stripped.endsWith("/index")
       ? stripped.slice(0, -"index".length)
       : stripped;
     return `${path.length > 1 ? path.replace(/\/$/, "") : "/"}${url.search}`;
   }
   return null;
+}
+
+const encoder = new TextEncoder();
+
+function secretMatches(given: string | null, secret: string | undefined) {
+  return (
+    !!secret &&
+    given !== null &&
+    constantTimeEqual(encoder.encode(given), encoder.encode(secret))
+  );
 }
 
 // Single-admin site: once a user exists it always will, so the flag only ever flips to true.
@@ -91,14 +109,23 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (location)
     return new Response(null, { status: 301, headers: { location } });
 
-  const isApi = isApiPath(event.url.pathname);
+  // SvelteKit routes on the decoded path, so access is decided on that same form.
+  let pathname: string;
+  try {
+    pathname = decodePathname(event.url.pathname);
+  } catch {
+    return new Response("Malformed URI", { status: 400 });
+  }
+  const isApi = isApiPath(pathname);
 
   event.locals.db = getDb(env.DB);
 
   const isCron =
-    event.url.pathname.startsWith("/internal/") &&
-    !!env.CRON_SECRET &&
-    event.request.headers.get(CRON_SECRET_HEADER) === env.CRON_SECRET;
+    pathname.startsWith("/internal/") &&
+    secretMatches(
+      event.request.headers.get(CRON_SECRET_HEADER),
+      env.CRON_SECRET,
+    );
 
   if (isCron) {
     event.locals.user = null;
@@ -108,7 +135,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (stale) clearSessionCookie(event.cookies);
 
     const access = await resolveAccess({
-      pathname: event.url.pathname,
+      pathname,
       method: event.request.method,
       authenticated: user !== null,
       userExists: async () => {

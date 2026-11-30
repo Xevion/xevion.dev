@@ -19,7 +19,6 @@ const ALLOW: Access = { kind: "allow" };
 /** API reads that expose admin-only data. */
 const PRIVATE_API_READ_PREFIXES = [
   "/api/sessions",
-  "/api/stats",
   "/api/github",
   "/api/session",
   "/api/previews",
@@ -31,6 +30,11 @@ const PUBLIC_API_WRITES = new Set([
   "POST /api/logout",
   "POST /api/auth/device",
 ]);
+
+/** The form SvelteKit routes on; throws URIError on malformed escapes. */
+export function decodePathname(pathname: string): string {
+  return pathname.split("%25").map(decodeURI).join("%25");
+}
 
 export function isApiPath(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
