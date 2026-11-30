@@ -8,6 +8,7 @@ import type {
   ApiProjectMedia,
   ApiRelatedTag,
   ApiSession,
+  MediaMetadata,
 } from "#lib/bindings/index.ts";
 import { ResultAsync, ok, err, type Result } from "neverthrow";
 import type {
@@ -18,17 +19,25 @@ import type {
 } from "./admin-types";
 import { apiRequest } from "./api-client";
 import type { BodyDoc } from "#lib/edit/content/body.ts";
+import { bodyDraft } from "#lib/edit/content/body-draft.svelte.ts";
 import { NETWORK_ERROR, toApiError, type ApiError } from "./errors";
 
 export function getAdminProjects(): ResultAsync<ApiAdminProject[], ApiError> {
   return apiRequest<ApiAdminProject[]>("/api/projects", "GET");
 }
 
+const keepEtag = (id: string) => (res: Response) => {
+  if (res.ok) bodyDraft.setEtag(id, res.headers.get("etag"));
+};
+
+/** Loads the stored body and records its ETag in the body draft for the next save. */
 export function getProjectContent(id: string): ResultAsync<BodyDoc, ApiError> {
-  return apiRequest<BodyDoc>(`/api/projects/${id}/content`, "GET");
+  return apiRequest<BodyDoc>(`/api/projects/${id}/content`, "GET", undefined, {
+    onResponse: keepEtag(id),
+  });
 }
 
-/** Replaces the body; `etag` must name the stored body's current version. */
+/** Replaces the body if `etag` still names the stored version, and records the new ETag. */
 export function putProjectContent(
   id: string,
   doc: BodyDoc,
@@ -36,6 +45,7 @@ export function putProjectContent(
 ): ResultAsync<BodyDoc, ApiError> {
   return apiRequest<BodyDoc>(`/api/projects/${id}/content`, "PUT", doc, {
     headers: { "if-match": etag },
+    onResponse: keepEtag(id),
   });
 }
 
@@ -100,11 +110,25 @@ export function getRelatedTags(
   return apiRequest<ApiRelatedTag[]>(`/api/tags/${slug}/related`, "GET");
 }
 
+/** What a video upload carries beyond the file: browser-measured facts and a poster frame. */
+export interface MediaAnalysisParts {
+  metadata?: MediaMetadata;
+  poster?: Blob | null;
+}
+
+function appendAnalysis(form: FormData, analysis?: MediaAnalysisParts) {
+  if (analysis?.metadata && Object.keys(analysis.metadata).length > 0) {
+    form.append("metadata", JSON.stringify(analysis.metadata));
+  }
+  if (analysis?.poster) form.append("poster", analysis.poster, "poster.jpg");
+}
+
 export function uploadProjectMedia(
   projectId: string,
   file: File,
   onProgress?: (percent: number) => void,
   blurhash?: string,
+  analysis?: MediaAnalysisParts,
 ): ResultAsync<ApiProjectMedia, ApiError> {
   return ResultAsync.fromSafePromise(
     new Promise<Result<ApiProjectMedia, ApiError>>((resolve) => {
@@ -112,6 +136,7 @@ export function uploadProjectMedia(
       const formData = new FormData();
       formData.append("file", file);
       if (blurhash) formData.append("blurhash", blurhash);
+      appendAnalysis(formData, analysis);
 
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable && onProgress) {
@@ -150,6 +175,41 @@ export function uploadProjectMedia(
       xhr.send(formData);
     }),
   ).andThen((r) => r);
+}
+
+/** Attaches a poster and measured facts to a stored video, replacing earlier ones. */
+export function setProjectMediaAnalysis(
+  projectId: string,
+  mediaId: string,
+  analysis: MediaAnalysisParts,
+): ResultAsync<ApiProjectMedia, ApiError> {
+  const form = new FormData();
+  appendAnalysis(form, analysis);
+  return apiRequest<ApiProjectMedia>(
+    `/api/projects/${projectId}/media/${mediaId}/analysis`,
+    "PUT",
+    form,
+  );
+}
+
+/** A stored video's bytes, read through the Worker because the media domain has no CORS. */
+export function fetchProjectMediaSource(
+  projectId: string,
+  mediaId: string,
+): ResultAsync<Blob, ApiError> {
+  return ResultAsync.fromPromise(
+    fetch(`/api/projects/${projectId}/media/${mediaId}/source`, {
+      credentials: "same-origin",
+    }).then(async (res) => {
+      if (res.ok) return res.blob();
+      const json: unknown = await res.json().catch(() => null);
+      throw toApiError(res.status, json);
+    }),
+    (cause): ApiError =>
+      typeof cause === "object" && cause !== null && "status" in cause
+        ? (cause as ApiError)
+        : NETWORK_ERROR,
+  );
 }
 
 export function deleteProjectMedia(

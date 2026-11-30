@@ -1,25 +1,30 @@
 <script lang="ts">
   import { css } from "#styled-system/css";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
-  import GalleryVideo from "./GalleryVideo.svelte";
+  import { tileAspect } from "#lib/media-display.ts";
+  import MediaPlayer from "./MediaPlayer.svelte";
   import { revealOnLoad } from "./reveal.ts";
   import IconExpand from "~icons/lucide/maximize-2";
 
-  // One gallery tile: an image (the whole tile opens the lightbox) or a video
-  // (delegated to GalleryVideo). Caption is a medium label + muted description.
+  // One strip tile: an image (the whole tile opens the lightbox) or a video (MediaPlayer). The
+  // figure sizes itself from the media's aspect, so the strip is the same height across tiles.
   interface Props {
     m: ApiProjectMedia;
+    eager?: boolean;
     onOpen: () => void;
   }
 
-  let { m, onOpen }: Props = $props();
+  let { m, eager = false, onOpen }: Props = $props();
 
   const isVideo = $derived(m.mediaType === "video");
-  const imageUrl = $derived(
-    m.variants.medium?.url ??
-      m.variants.full?.url ??
-      m.variants.thumb?.url ??
-      null,
+  const aspect = $derived(tileAspect(m));
+  const medium = $derived(m.variants.medium ?? m.variants.full ?? null);
+  const full = $derived(m.variants.full ?? null);
+  const imageUrl = $derived(medium?.url ?? m.variants.thumb?.url ?? null);
+  const srcset = $derived(
+    medium && full && full.width > medium.width
+      ? `${medium.url} ${medium.width}w, ${full.url} ${full.width}w`
+      : undefined,
   );
   const posterUrl = $derived(
     m.variants.poster?.url ?? m.variants.thumb?.url ?? undefined,
@@ -41,11 +46,22 @@
   });
 </script>
 
-<figure class={css({ m: "0" })}>
+<figure
+  style:--ar={aspect}
+  class={css({
+    m: "0",
+    flexGrow: "var(--ar)",
+    flexShrink: "0",
+    flexBasis: "calc(var(--tile-h) * var(--ar))",
+    maxW: "min(86vw, calc(var(--tile-max-h) * var(--ar)))",
+    scrollSnapAlign: "start",
+  })}
+>
   <div
     class={css({
       position: "relative",
-      aspectRatio: "16 / 10",
+      w: "full",
+      aspectRatio: "var(--ar)",
       rounded: "12px",
       overflow: "hidden",
       borderWidth: "1px",
@@ -54,12 +70,21 @@
     })}
   >
     {#if isVideo && m.variants.video}
-      <GalleryVideo src={m.variants.video.url} poster={posterUrl} {onOpen} />
+      <MediaPlayer
+        src={m.variants.video.url}
+        poster={posterUrl}
+        label={m.metadata?.label ?? "video"}
+        duration={m.metadata?.duration ?? m.variants.video.duration}
+        hasAudio={m.metadata?.hasAudio}
+        {onOpen}
+      />
     {:else if imageUrl}
       <img
         src={imageUrl}
+        {srcset}
+        sizes="(min-width: 768px) 520px, 86vw"
         alt={m.metadata?.altText ?? label ?? ""}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         {@attach revealOnLoad}
         class={mediaFill}
       />

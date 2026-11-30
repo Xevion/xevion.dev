@@ -17,14 +17,18 @@
   import { moveItem } from "#lib/edit/fields.ts";
   import {
     MEDIA_ACCEPT,
+    analyzeStoredVideo,
     isAcceptedMedia,
     uploadMedia,
   } from "#lib/edit/media-upload.ts";
+  import { needsAnalysis } from "#lib/media-display.ts";
   import IconPlus from "~icons/lucide/plus";
   import IconArrowLeft from "~icons/lucide/arrow-left";
   import IconArrowRight from "~icons/lucide/arrow-right";
   import IconTrash from "~icons/lucide/trash-2";
   import IconFilm from "~icons/lucide/film";
+  import IconVolumeOff from "~icons/lucide/volume-x";
+  import IconScan from "~icons/lucide/scan-line";
 
   const logger = getLogger(["edit", "drawer", "media"]);
 
@@ -48,6 +52,7 @@
   let message = $state<string | null>(null);
   let input = $state<HTMLInputElement>();
   let dragging = $state(false);
+  let analysing = $state<{ done: number; total: number } | null>(null);
 
   $effect(() => {
     void media;
@@ -59,6 +64,8 @@
     const byId = new Map(media.map((m) => [m.id, m]));
     return order.flatMap((id) => byId.get(id) ?? []);
   });
+
+  const pending = $derived(media.filter(needsAnalysis));
 
   function thumb(item: ApiProjectMedia): string | undefined {
     const v = item.variants;
@@ -106,6 +113,30 @@
     await refreshAll();
   }
 
+  async function analyzeVideos() {
+    message = null;
+    const queue = [...pending];
+    const failed: string[] = [];
+    let done = 0;
+    analysing = { done, total: queue.length };
+    for (const item of queue) {
+      const result = await analyzeStoredVideo(projectId, item);
+      if (result.isErr()) {
+        logger.warn("Video analysis failed", {
+          mediaId: item.id,
+          error: result.error,
+        });
+        failed.push(result.error.message);
+      }
+      analysing = { done: ++done, total: queue.length };
+    }
+    analysing = null;
+    if (failed.length > 0) {
+      message = `${failed.length} of ${queue.length} videos failed: ${failed[0]}`;
+    }
+    await refreshAll();
+  }
+
   function addFiles(files: FileList | null) {
     message = null;
     const rejected: string[] = [];
@@ -116,6 +147,16 @@
     if (rejected.length > 0)
       message = `Unsupported file: ${rejected.join(", ")}`;
   }
+
+  const badge = css({
+    display: "inline-flex",
+    alignItems: "center",
+    h: "22px",
+    rounded: "4px",
+    bg: "black/70",
+    color: "white",
+    textStyle: "type.small",
+  });
 
   const iconButton = css({
     display: "grid",
@@ -227,13 +268,28 @@
                   position: "absolute",
                   left: "8px",
                   top: "8px",
-                  px: "6px",
-                  rounded: "4px",
-                  bg: "black/70",
-                  color: "white",
-                  textStyle: "type.small",
-                })}>Video</span
+                  display: "flex",
+                  gap: "4px",
+                })}
               >
+                <span class={cx(badge, css({ px: "6px" }))}>Video</span>
+                {#if item.metadata?.hasAudio === false}
+                  <span
+                    role="img"
+                    aria-label="No audio"
+                    title="No audio"
+                    class={cx(
+                      badge,
+                      css({ w: "22px", justifyContent: "center" }),
+                    )}
+                  >
+                    <IconVolumeOff
+                      aria-hidden="true"
+                      class={css({ w: "13px", h: "13px" })}
+                    />
+                  </span>
+                {/if}
+              </span>
             {/if}
           </div>
           {#if confirming === item.id}
@@ -354,6 +410,22 @@
 
   {#if message}
     <p class={errorText}>{message}</p>
+  {/if}
+
+  {#if pending.length > 0}
+    <button
+      type="button"
+      disabled={analysing !== null}
+      onclick={() => void analyzeVideos()}
+      class={cx(focusRing, outlineButton, css({ alignSelf: "flex-start" }))}
+    >
+      <IconScan aria-hidden="true" class={css({ w: "16px", h: "16px" })} />
+      {#if analysing}
+        Analyzing {analysing.done + 1} of {analysing.total}
+      {:else}
+        Analyze {pending.length === 1 ? "video" : `${pending.length} videos`}
+      {/if}
+    </button>
   {/if}
 
   <button

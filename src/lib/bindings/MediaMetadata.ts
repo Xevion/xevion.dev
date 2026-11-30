@@ -18,5 +18,17 @@ export type MediaMetadata = {
    * Gray descriptive caption shown under the `label`.
    */
   caption?: string;
+  /**
+   * Video length in seconds.
+   */
   duration?: number;
+  /**
+   * Video pixel size, from the browser's analysis at upload.
+   */
+  width?: number;
+  height?: number;
+  /**
+   * Whether a video has an audio track. Absent when it was never analysed.
+   */
+  hasAudio?: boolean;
 };

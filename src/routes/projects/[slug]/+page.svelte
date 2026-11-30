@@ -6,7 +6,7 @@
   import BackLink from "#lib/components/project/BackLink.svelte";
   import ProjectHeader from "#lib/components/project/ProjectHeader.svelte";
   import ProjectCoverBand from "#lib/components/project/ProjectCoverBand.svelte";
-  import ProjectGallery from "#lib/components/project/ProjectGallery.svelte";
+  import MediaStrip from "#lib/components/project/MediaStrip.svelte";
   import ProjectToc from "#lib/components/project/ProjectToc.svelte";
   import ProjectTocOverlay from "#lib/components/project/ProjectTocOverlay.svelte";
   import ProjectMobileBar from "#lib/components/project/ProjectMobileBar.svelte";
@@ -53,7 +53,11 @@
     () => data.user !== null && editing.on,
   );
   const bodyTools = $derived(tools ? bodyEdit.current : null);
-  const hasBody = $derived(!!data.html || project.media.length > 0 || !!tools);
+  const hasBody = $derived(!!data.html || !!tools);
+  // Media the post already shows in a figure is not repeated in the strip.
+  const stripMedia = $derived(
+    project.media.filter((m) => !data.inlineMediaIds.includes(m.id)),
+  );
 
   // Single scroll-spy drives the active heading for both the desktop rail and
   // the mobile sheet (see toc-spy.svelte.ts).
@@ -174,6 +178,10 @@
 
     <ProjectCoverBand {project} />
 
+    {#if stripMedia.length > 0}
+      <MediaStrip media={stripMedia} />
+    {/if}
+
     {#if hasBody}
       <div class={cx(bodyGrid, hasToc ? bodyGridWithRail : bodyGridSolo)}>
         {#if hasToc}
@@ -191,10 +199,6 @@
               <!-- eslint-disable-next-line svelte/no-at-html-tags -- server-rendered, sanitized TipTap output -->
               {@html data.html}
             </div>
-          {/if}
-
-          {#if project.media.length > 0}
-            <ProjectGallery media={project.media} />
           {/if}
         </div>
       </div>

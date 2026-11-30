@@ -4,6 +4,7 @@ import { getAppLogger } from "#lib/logger.ts";
 import { getOGImageUrl } from "#lib/og-types.ts";
 import type { JSONContent } from "@tiptap/core";
 import { prepareContent } from "#lib/server/content.ts";
+import { inlineMediaIds } from "#lib/server/media-inline.ts";
 import { renderDetailContent } from "#lib/tiptap/render.server.ts";
 import { toApiProjectDetail } from "#lib/server/project-mapping.ts";
 import { getProjectBundle } from "#lib/server/project-views.ts";
@@ -54,12 +55,19 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     }
   }
 
+  // The strip leaves out media the body already shows, and the raw document stays here.
+  const inlineIds = inlineMediaIds(
+    row.detailContent as JSONContent | null,
+    bundle.media,
+  );
+
   // The prose is rendered server-side; the raw document never reaches the client.
   const project = toApiProjectDetail(
     { ...row, detailContent: null },
     bundle.tags,
     bundle.media,
     bundle.related,
+    locals.user !== null,
   );
 
   // The per-project OG card is overwritten in place in R2, so the URL carries the
@@ -68,6 +76,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     project,
     html,
     toc,
+    inlineMediaIds: inlineIds,
     metadata: {
       title: `${project.name} | Xevion`,
       description: project.shortDescription,

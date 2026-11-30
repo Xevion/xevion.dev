@@ -20,6 +20,7 @@
   } from "#lib/components/edit/content/styles.ts";
   import IconUpload from "~icons/lucide/upload";
   import IconFilm from "~icons/lucide/film";
+  import IconVolumeOff from "~icons/lucide/volume-x";
   import IconX from "~icons/lucide/x";
 
   const logger = getLogger(["edit", "content", "media"]);
@@ -189,13 +190,25 @@
                   position: "absolute",
                   left: "6px",
                   top: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
                   px: "6px",
                   rounded: "4px",
                   bg: "black/70",
                   color: "white",
                   textStyle: "type.small",
-                })}>Video</span
+                })}
               >
+                Video
+                {#if item.metadata?.hasAudio === false}
+                  <IconVolumeOff
+                    role="img"
+                    aria-label="No audio"
+                    class={css({ w: "12px", h: "12px" })}
+                  />
+                {/if}
+              </span>
             {/if}
           </button>
         </li>

@@ -18,6 +18,9 @@ export type VariantName = keyof typeof VARIANT_WIDTHS;
 /** Images whose smaller side is under this are rejected, so every variant has real detail. */
 export const MIN_IMAGE_DIMENSION = VARIANT_WIDTHS.thumb;
 
+export const POSTER_WIDTH = 1280;
+export const MAX_POSTER_BYTES = 8 * 1024 * 1024;
+
 export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
 // formData() buffers the whole body, which has to fit in the 128 MB isolate with the R2 copy.
 export const MAX_VIDEO_BYTES = 48 * 1024 * 1024;
@@ -70,4 +73,21 @@ const BLURHASH = /^[0-9A-Za-z#$%*+,\-.:;=?@[\]^_{|}~]{6,128}$/;
 
 export function isValidBlurhash(value: string): boolean {
   return BLURHASH.test(value);
+}
+
+/** Poster dimensions: capped at POSTER_WIDTH wide, never enlarged. */
+export function planPoster(
+  width: number,
+  height: number,
+): { width: number; height: number } {
+  const target = Math.min(POSTER_WIDTH, width);
+  return { width: target, height: Math.round((height * target) / width) };
+}
+
+const POSTER_KEY = /^poster(?:-(\d+))?\.webp$/;
+
+/** The key for a replacement poster. It differs from the old one so immutable caches miss. */
+export function nextPosterKey(previous?: string): string {
+  const n = previous ? Number(POSTER_KEY.exec(previous)?.[1] ?? 0) + 1 : 0;
+  return n === 0 ? "poster.webp" : `poster-${n}.webp`;
 }

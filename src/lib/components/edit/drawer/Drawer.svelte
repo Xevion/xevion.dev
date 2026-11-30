@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import { quintOut } from "svelte/easing";
-  import { OverlayScrollbars } from "overlayscrollbars";
+  import { lockPageScroll } from "#lib/scroll-lock.ts";
   import { css, cx } from "#styled-system/css";
   import { portal } from "#lib/actions/portal.ts";
   import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
@@ -134,25 +134,10 @@
     };
   }
 
-  // The body is scrolled by OverlayScrollbars on <html>, so the lock goes
-  // through its options; a plain overflow rule would be overridden.
-  function lockScroll(): () => void {
-    const os = OverlayScrollbars(document.body);
-    if (!os) {
-      const html = document.documentElement;
-      const before = html.style.overflow;
-      html.style.overflow = "hidden";
-      return () => (html.style.overflow = before);
-    }
-    const before = os.options().overflow.y;
-    os.options({ overflow: { y: "hidden" } });
-    return () => os.options({ overflow: { y: before } });
-  }
-
   onMount(() => {
     const opener = takeOpener() ?? document.activeElement;
     const keep = root!;
-    const unlock = lockScroll();
+    const unlock = lockPageScroll();
     const release = isolate(keep);
     panel?.focus({ preventScroll: true });
 

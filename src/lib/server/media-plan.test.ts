@@ -4,6 +4,8 @@ import {
   extensionForMime,
   isTooSmall,
   isValidBlurhash,
+  nextPosterKey,
+  planPoster,
   planVariants,
 } from "./media-plan.ts";
 
@@ -58,5 +60,23 @@ describe("isValidBlurhash", () => {
     expect(isValidBlurhash("short")).toBe(false);
     expect(isValidBlurhash("has spaces in it here")).toBe(false);
     expect(isValidBlurhash("a".repeat(200))).toBe(false);
+  });
+});
+
+describe("planPoster", () => {
+  it("caps the width and keeps the aspect ratio", () => {
+    expect(planPoster(3840, 2160)).toEqual({ width: 1280, height: 720 });
+  });
+
+  it("never enlarges a small frame", () => {
+    expect(planPoster(640, 360)).toEqual({ width: 640, height: 360 });
+  });
+});
+
+describe("nextPosterKey", () => {
+  it("starts at poster.webp and counts up so replaced posters miss immutable caches", () => {
+    expect(nextPosterKey()).toBe("poster.webp");
+    expect(nextPosterKey("poster.webp")).toBe("poster-1.webp");
+    expect(nextPosterKey("poster-1.webp")).toBe("poster-2.webp");
   });
 });

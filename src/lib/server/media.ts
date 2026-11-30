@@ -9,17 +9,21 @@ import {
   isTooSmall,
   isValidBlurhash,
   MAX_IMAGE_BYTES,
+  MAX_POSTER_BYTES,
   MAX_VIDEO_BYTES,
+  nextPosterKey,
+  planPoster,
   planVariants,
   VARIANT_WIDTHS,
   type VariantName,
 } from "./media-plan.ts";
+import { mergeAnalysis, type VideoAnalysis } from "./media-analysis.ts";
 import {
   toApiVariants,
   type StoredImageVariant,
   type StoredVariants,
 } from "./media-variants.ts";
-import type { ApiProjectMedia } from "#lib/bindings/index.ts";
+import type { ApiProjectMedia, MediaMetadata } from "#lib/bindings/index.ts";
 import { getAppLogger } from "#lib/logger.ts";
 
 const logger = getAppLogger("media");
@@ -159,9 +163,52 @@ async function processImage(bytes: ArrayBuffer): Promise<ProcessedImage> {
   }
 }
 
+interface ProcessedPoster {
+  stored: Omit<StoredImageVariant, "key">;
+  bytes: ArrayBuffer;
+}
+
+/** Re-encodes a browser-captured frame as a WebP poster, capped in width. */
+async function processPoster(poster: File): Promise<ProcessedPoster> {
+  if (classifyMime(poster.type) !== "image") {
+    return apiError(400, "VALIDATION_ERROR", "Poster must be an image");
+  }
+  if (poster.size > MAX_POSTER_BYTES) {
+    return apiError(400, "VALIDATION_ERROR", "Poster is too large");
+  }
+  const bytes = await poster.arrayBuffer();
+  let info: ImageInfoResponse;
+  try {
+    info = await env.IMAGES.info(streamOf(bytes));
+  } catch (cause) {
+    logger.warn("poster info failed", { cause: String(cause) });
+    return apiError(400, "VALIDATION_ERROR", "Poster is not a readable image");
+  }
+  if (!("width" in info)) {
+    return apiError(400, "VALIDATION_ERROR", "Poster is not a raster image");
+  }
+  const plan = planPoster(info.width, info.height);
+  try {
+    const out = await env.IMAGES.input(streamOf(bytes))
+      .transform({ width: plan.width, fit: "scale-down" })
+      .output({ format: "image/webp", quality: 82, anim: false });
+    return {
+      stored: plan,
+      bytes: await new Response(out.image()).arrayBuffer(),
+    };
+  } catch (cause) {
+    logger.warn("poster transform failed", { cause: String(cause) });
+    return apiError(400, "VALIDATION_ERROR", "Failed to process poster");
+  }
+}
+
 export interface MediaUpload {
   file: File;
   blurhash?: string | null;
+  /** A frame captured in the browser; only used for videos. */
+  poster?: File | null;
+  /** Browser-measured video facts; only used for videos. */
+  analysis?: VideoAnalysis;
 }
 
 /** Stores an uploaded image or video and appends it to the project's media. */
@@ -201,6 +248,7 @@ export async function addProjectMedia(
     });
 
   let variants: StoredVariants;
+  let metadata: MediaMetadata | null = null;
   const written: string[] = [];
   try {
     if (kind === "image") {
@@ -231,8 +279,27 @@ export async function addProjectMedia(
     } else {
       const key = `original.${extensionForMime(file.type)}`;
       variants = { original: { key, mime: file.type } };
+      metadata = mergeAnalysis(null, upload.analysis ?? {});
       written.push(key);
-      await put(key, file.stream(), file.type);
+      // `vite dev` runs this in Node, where the R2 proxy rejects a stream of unknown length.
+      const body =
+        typeof FixedLengthStream === "undefined"
+          ? await file.arrayBuffer()
+          : file.stream();
+      await put(key, body, file.type);
+      if (upload.poster) {
+        // The poster is an enhancement: a bad frame must not lose a 40 MB upload.
+        try {
+          const processed = await processPoster(upload.poster);
+          const posterKey = nextPosterKey();
+          variants.poster = { key: posterKey, ...processed.stored };
+          written.push(posterKey);
+          await put(posterKey, processed.bytes, "image/webp");
+        } catch (cause) {
+          logger.warn("poster skipped", { cause: String(cause) });
+          delete variants.poster;
+        }
+      }
     }
 
     const [row] = await db
@@ -245,6 +312,7 @@ export async function addProjectMedia(
         r2BasePath: basePath,
         variants,
         blurhash: kind === "image" ? blurhash : null,
+        metadata,
       })
       .returning();
     logger.info("media uploaded", {
@@ -265,6 +333,106 @@ export async function addProjectMedia(
           });
         },
       );
+    }
+    throw cause;
+  }
+}
+
+/** The stored original of a media row, for a same-origin read the browser can analyse. */
+export async function getMediaSource(
+  db: Db,
+  projectId: string,
+  mediaId: string,
+): Promise<{ object: R2ObjectBody; mime: string } | null> {
+  const [row] = await db
+    .select()
+    .from(projectMedia)
+    .where(
+      and(eq(projectMedia.id, mediaId), eq(projectMedia.projectId, projectId)),
+    )
+    .limit(1);
+  const original = row?.variants.original;
+  if (!row || !original) return null;
+  const object = await env.BUCKET.get(
+    `${row.r2BasePath.replace(/\/+$/, "")}/${original.key}`,
+  );
+  if (!object) return null;
+  const mime = "mime" in original ? original.mime : "application/octet-stream";
+  return { object, mime };
+}
+
+export interface MediaAnalysisUpdate {
+  poster?: File | null;
+  analysis: VideoAnalysis;
+}
+
+/**
+ * Attaches a poster and browser-measured facts to an existing video, replacing any earlier ones.
+ * Null when the media is not in this project.
+ */
+export async function setMediaAnalysis(
+  db: Db,
+  projectId: string,
+  mediaId: string,
+  update: MediaAnalysisUpdate,
+): Promise<ApiProjectMedia | null> {
+  const [row] = await db
+    .select()
+    .from(projectMedia)
+    .where(
+      and(eq(projectMedia.id, mediaId), eq(projectMedia.projectId, projectId)),
+    )
+    .limit(1);
+  if (!row) return null;
+  if (row.mediaType !== "video") {
+    return apiError(400, "VALIDATION_ERROR", "Only videos can be analysed");
+  }
+
+  const base = row.r2BasePath.replace(/\/+$/, "");
+  const variants: StoredVariants = { ...row.variants };
+  const previousKey = variants.poster?.key;
+  let newKey: string | undefined;
+  if (update.poster) {
+    const processed = await processPoster(update.poster);
+    newKey = nextPosterKey(previousKey);
+    variants.poster = { key: newKey, ...processed.stored };
+    await env.BUCKET.put(`${base}/${newKey}`, processed.bytes, {
+      httpMetadata: { contentType: "image/webp", cacheControl: IMMUTABLE },
+    });
+  }
+
+  try {
+    const [updated] = await db
+      .update(projectMedia)
+      .set({
+        variants,
+        metadata: mergeAnalysis(row.metadata, update.analysis),
+      })
+      .where(eq(projectMedia.id, mediaId))
+      .returning();
+    if (newKey && previousKey && previousKey !== newKey) {
+      await env.BUCKET.delete(`${base}/${previousKey}`).catch((e: unknown) => {
+        logger.warn("replaced poster not deleted", {
+          mediaId,
+          cause: String(e),
+        });
+      });
+    }
+    logger.info("media analysed", {
+      mediaId,
+      projectId,
+      poster: newKey !== undefined,
+      hasAudio: update.analysis.hasAudio,
+    });
+    return toApiMedia(updated);
+  } catch (cause) {
+    if (newKey) {
+      await env.BUCKET.delete(`${base}/${newKey}`).catch((e: unknown) => {
+        logger.warn("orphaned poster after failed update", {
+          mediaId,
+          cause: String(e),
+        });
+      });
     }
     throw cause;
   }

@@ -1,5 +1,6 @@
 import type { RequestHandler } from "./$types";
 import { apiError, notFound, ok } from "#lib/server/api.ts";
+import { parseAnalysisField } from "#lib/server/media-analysis.ts";
 import {
   addProjectMedia,
   findProjectByRef,
@@ -24,10 +25,19 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
     return apiError(400, "VALIDATION_ERROR", "No file provided");
   }
   const blurhash = form.get("blurhash");
+  const analysis = parseAnalysisField(form.get("metadata"));
+  if (!analysis.ok) {
+    return apiError(400, "VALIDATION_ERROR", "Invalid metadata", {
+      metadata: analysis.message,
+    });
+  }
+  const poster = form.get("poster");
 
   const media = await addProjectMedia(locals.db, project.id, {
     file,
     blurhash: typeof blurhash === "string" ? blurhash : null,
+    poster: poster instanceof File ? poster : null,
+    analysis: analysis.value,
   });
   return ok(media, { status: 201 });
 };
