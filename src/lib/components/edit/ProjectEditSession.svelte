@@ -1,8 +1,9 @@
 <script lang="ts">
   import { beforeNavigate } from "$app/navigation";
   import { css, cx } from "#styled-system/css";
-  import { focusRing } from "#lib/components/home/styles.ts";
+  import { focusRing, ghostButton } from "#lib/components/home/styles.ts";
   import {
+    dimWhenDisabled,
     primaryButton,
     unsavedDot,
     unsavedLabel,
@@ -19,6 +20,8 @@
   }
 
   let { project }: Props = $props();
+
+  const FALLBACK_BAR = 84;
 
   // Leaving the page hands this component the next route's data (no project)
   // before it unmounts, so every read tolerates a missing project.
@@ -47,6 +50,7 @@
     };
     return () => {
       editing.bar = null;
+      editing.report(null);
       projectDraft.reset();
     };
   });
@@ -70,7 +74,7 @@
 
 <div
   aria-hidden="true"
-  style:height="{84 + chrome.toolbar}px"
+  style:height="{(chrome.bottomBar || FALLBACK_BAR) + chrome.toolbar}px"
   class={css({ md: { display: "none" } })}
 ></div>
 
@@ -100,6 +104,14 @@
       Unsaved
     {/if}
   </span>
+  <button
+    type="button"
+    disabled={!dirty || projectDraft.saving}
+    onclick={() => projectDraft.discard()}
+    class={cx(focusRing, ghostButton, dimWhenDisabled)}
+  >
+    Discard
+  </button>
   <button
     type="button"
     onclick={() => openDrawer({ kind: "project" })}

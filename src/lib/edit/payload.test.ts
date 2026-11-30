@@ -6,6 +6,7 @@ import {
   normalizeText,
   projectUpdate,
   settingsUpdate,
+  settledFields,
 } from "./payload.ts";
 
 const tag = (id: string) => ({
@@ -191,5 +192,25 @@ describe("initialsOf", () => {
     ["   ", "?"],
   ])("%s -> %s", (name, expected) => {
     expect(initialsOf(name)).toBe(expected);
+  });
+});
+
+describe("settledFields", () => {
+  test("settles only the fields still equal to what was sent", () => {
+    expect(
+      settledFields(
+        { name: "Sent", shortDescription: "typed since" },
+        { name: "Sent", shortDescription: "Sent blurb" },
+      ),
+    ).toEqual({ name: true, shortDescription: false });
+  });
+
+  test("leaves a field that was not sent alone, even if it was typed during the write", () => {
+    expect(
+      settledFields(
+        { name: "new", shortDescription: null },
+        { name: null, shortDescription: null },
+      ),
+    ).toEqual({ name: false, shortDescription: false });
   });
 });

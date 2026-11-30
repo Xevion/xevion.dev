@@ -45,6 +45,8 @@ export interface RequestOptions {
   redirectOnUnauthorized?: boolean;
   /** Extra request headers, such as `If-Match`. */
   headers?: Record<string, string>;
+  /** Called with each response before its body is read, for headers such as `ETag`. */
+  onResponse?: (response: Response) => void;
 }
 
 export function apiRequest<T>(
@@ -77,9 +79,10 @@ export function apiRequest<T>(
       return NETWORK_ERROR;
     },
   )
-    .andThen((res) =>
-      ResultAsync.fromSafePromise(toResult<T>(res)).andThen((r) => r),
-    )
+    .andThen((res) => {
+      options.onResponse?.(res);
+      return ResultAsync.fromSafePromise(toResult<T>(res)).andThen((r) => r);
+    })
     .mapErr((apiErr) => {
       if (apiErr.status === 401 && options.redirectOnUnauthorized !== false) {
         handleLostSession();

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_BODY,
   bodySignature,
-  contentEtag,
   isEmptyBody,
   toEditorBody,
   toWireBody,
@@ -76,14 +75,6 @@ describe("bodySignature", () => {
       });
     expect(bodySignature(callout("tip"))).not.toBe(
       bodySignature(callout("note")),
-    );
-  });
-});
-
-describe("contentEtag", () => {
-  it("quotes the update time in milliseconds, as the content endpoint does", () => {
-    expect(contentEtag("2026-11-29T12:00:00.000Z")).toBe(
-      `"${Date.UTC(2026, 10, 29, 12)}"`,
     );
   });
 });

@@ -50,11 +50,6 @@ export function bodySignature(doc: BodyDoc): string {
   return JSON.stringify(isEmptyBody(doc) ? EMPTY_BODY : withoutIds(doc));
 }
 
-/** The `If-Match` value the content endpoint expects for a project last updated at `updatedAt`. */
-export function contentEtag(updatedAt: string): string {
-  return `"${new Date(updatedAt).getTime()}"`;
-}
-
 export function isPreconditionFailed(error: ApiError): boolean {
   return error.status === 412;
 }

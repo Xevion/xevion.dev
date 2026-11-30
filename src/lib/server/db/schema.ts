@@ -47,6 +47,8 @@ export const projects = sqliteTable(
     // Rendered at save time so a page view never runs TipTap or Shiki.
     renderedHtml: text("rendered_html"),
     toc: text("toc", { mode: "json" }).$type<TocItem[]>(),
+    // Bumped by every write that changes detail_content; the body's ETag and its write guard.
+    contentVersion: integer("content_version").notNull().default(0),
     lastGithubActivity: integer("last_github_activity", { mode: "timestamp" }),
     githubSyncedAt: integer("github_synced_at", { mode: "timestamp" }),
     githubSyncError: text("github_sync_error"),

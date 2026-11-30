@@ -9,7 +9,7 @@
   interface Props {
     label: string;
     saved: string;
-    /** Resolves false when the value was rejected; the input keeps what was typed. */
+    /** Resolves false when the value was rejected; the input goes back to the saved value. */
     oncommit: (value: string) => boolean | Promise<boolean>;
     error?: string | null;
     mono?: boolean;
@@ -55,14 +55,19 @@
     }
     busy = true;
     value = next;
-    await oncommit(next);
+    const accepted = await oncommit(next);
     busy = false;
+    if (accepted === false) value = saved;
   }
 
   function onkeydown(event: KeyboardEvent) {
     if (event.key === "Enter") {
       event.preventDefault();
       void commit();
+    } else if (event.key === "Escape" && !busy && value.trim() !== saved) {
+      // Cancels the edit; the drawer only closes on an Escape nothing here took.
+      event.preventDefault();
+      value = saved;
     }
   }
 </script>

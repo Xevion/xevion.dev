@@ -20,12 +20,25 @@ class BodyDraft {
   conflict = $state(false);
 
   private source: BodySource | null = null;
+  private version: { projectId: string; etag: string } | null = null;
 
   attach(source: BodySource) {
     this.source = source;
     return () => {
-      if (this.source === source) this.source = null;
+      if (this.source !== source) return;
+      this.source = null;
+      this.version = null;
     };
+  }
+
+  /** Records the ETag of the stored body the editor last loaded or saved. */
+  setEtag(projectId: string, etag: string | null) {
+    this.version = etag ? { projectId, etag } : null;
+  }
+
+  /** The ETag a save of `projectId`'s body must match, or null when none was loaded. */
+  etagFor(projectId: string): string | null {
+    return this.version?.projectId === projectId ? this.version.etag : null;
   }
 
   setDirty(dirty: boolean) {

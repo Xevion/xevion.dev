@@ -10,7 +10,7 @@
   let { project }: Props = $props();
 </script>
 
-{#key projectDraft.epoch}
+{#key projectDraft.nameEpoch}
   <EditableText
     value={project?.name ?? ""}
     label="Project name"

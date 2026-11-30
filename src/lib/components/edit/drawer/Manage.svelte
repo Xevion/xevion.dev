@@ -9,6 +9,7 @@
   import SessionsTab from "#lib/components/edit/drawer/SessionsTab.svelte";
   import SiteTab from "#lib/components/edit/drawer/SiteTab.svelte";
   import TagsTab from "#lib/components/edit/drawer/TagsTab.svelte";
+  import { errorText } from "#lib/components/edit/drawer/styles.ts";
   import { focusRing, ghostButton } from "#lib/components/home/styles.ts";
   import {
     clearDrawer,
@@ -74,11 +75,25 @@
     queueMicrotask(() => tabEls[next.id]?.focus());
   }
 
+  let signingOut = false;
+  let signOutError = $state<string | null>(null);
+
   async function signOut() {
+    if (signingOut) return;
+    if (editing.bar?.dirty && !confirm("Discard unsaved changes and sign out?"))
+      return;
+    signingOut = true;
+    signOutError = null;
+    const failure = await authStore.logout();
+    if (failure) {
+      signOutError = failure.message;
+      signingOut = false;
+      return;
+    }
     await clearDrawer();
-    await authStore.logout();
     editing.clear();
     await goto("/", { refreshAll: true });
+    signingOut = false;
   }
 
   const panelIn = () => ({
@@ -237,13 +252,29 @@
         })}>{account?.username}</span
       >
     </span>
-    <button
-      type="button"
-      onclick={() => void signOut()}
-      class={cx(focusRing, ghostButton, css({ gap: "8px", flexShrink: "0" }))}
+    <span
+      class={css({
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        minW: "0",
+      })}
     >
-      <IconSignOut aria-hidden="true" class={css({ w: "16px", h: "16px" })} />
-      Sign out
-    </button>
+      {#if signOutError}
+        <span
+          role="alert"
+          title={signOutError}
+          class={cx(errorText, css({ truncate: true }))}>Couldn't sign out</span
+        >
+      {/if}
+      <button
+        type="button"
+        onclick={() => void signOut()}
+        class={cx(focusRing, ghostButton, css({ gap: "8px", flexShrink: "0" }))}
+      >
+        <IconSignOut aria-hidden="true" class={css({ w: "16px", h: "16px" })} />
+        Sign out
+      </button>
+    </span>
   {/snippet}
 </Drawer>

@@ -53,6 +53,24 @@ export function projectUpdate(
   };
 }
 
+export interface FieldDrafts {
+  name: string | null;
+  shortDescription: string | null;
+}
+
+/** The fields a save settled: sent, and not typed over since. Newer typing stays a draft. */
+export function settledFields(
+  current: FieldDrafts,
+  sent: FieldDrafts,
+): Record<keyof FieldDrafts, boolean> {
+  return {
+    name: sent.name !== null && current.name === sent.name,
+    shortDescription:
+      sent.shortDescription !== null &&
+      current.shortDescription === sent.shortDescription,
+  };
+}
+
 export type IdentityField = "displayName" | "occupation" | "bio";
 
 /** The full settings body with one identity field replaced. */

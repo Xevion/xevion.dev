@@ -56,12 +56,6 @@ export const errorText = css({
   _dark: { color: "red.400" },
 });
 
-export const hintText = css({
-  textStyle: "type.small",
-  fontWeight: "400",
-  color: "text.tertiary",
-});
-
 export const dangerGhost = css({
   display: "inline-flex",
   alignItems: "center",

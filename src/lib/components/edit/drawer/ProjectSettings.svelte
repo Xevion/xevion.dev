@@ -43,8 +43,11 @@
     normalizeHex,
     syncSummary,
   } from "#lib/edit/fields.ts";
-  import type { ProjectEdits } from "#lib/edit/payload.ts";
-  import { navigationGuard, writeProject } from "#lib/edit/project-write.ts";
+  import {
+    navigationGuard,
+    writeProject,
+    type EditsFor,
+  } from "#lib/edit/project-write.ts";
   import { editing } from "#lib/stores/editing.svelte.ts";
   import IconX from "~icons/lucide/x";
   import IconSync from "~icons/lucide/refresh-cw";
@@ -82,9 +85,9 @@
     );
   });
 
-  async function save(edits: ProjectEdits): Promise<boolean> {
+  async function save(edits: EditsFor): Promise<boolean> {
     editing.report({ kind: "saving", message: "Saving" });
-    const result = await writeProject(edits);
+    const result = await writeProject(project.id, edits);
     if (result.isErr()) {
       const { fieldErrors, message } = result.error;
       errors = fieldErrors ?? { form: message };
@@ -111,10 +114,11 @@
       .map((p) => ({ id: p.id, label: p.name, detail: p.projectType })),
   );
 
-  const tagIds = $derived(project.tags.map((t) => t.id));
-  const relatedIds = $derived(project.related.map((r) => r.id));
   const sync = $derived(syncSummary(project, Date.now()));
   const accent = $derived(project.accentColor?.toLowerCase() ?? "");
+
+  const withId = (list: { id: string }[], id: string) =>
+    [...list.map((t) => t.id), id].filter((v, i, all) => all.indexOf(v) === i);
 
   async function createTag(name: string) {
     const created = await createAdminTag({ name });
@@ -123,7 +127,7 @@
       return;
     }
     tagCatalog = [...(tagCatalog ?? []), { ...created.value, projectCount: 0 }];
-    await save({ tagIds: [...tagIds, created.value.id] });
+    await save((p) => ({ tagIds: withId(p.tags, created.value.id) }));
   }
 
   async function syncNow() {
@@ -296,7 +300,11 @@
         prefix="/"
         mono
         error={errors.slug}
-        oncommit={(v) => (v === "" ? false : save({ slug: v }))}
+        oncommit={(v) => {
+          if (v !== "") return save({ slug: v });
+          errors = { ...errors, slug: "The address can't be empty" };
+          return false;
+        }}
       />
     </div>
 
@@ -459,7 +467,11 @@
                 type="button"
                 aria-label="Remove {tag.name}"
                 onclick={() =>
-                  void save({ tagIds: tagIds.filter((id) => id !== tag.id) })}
+                  void save((p) => ({
+                    tagIds: p.tags
+                      .map((t) => t.id)
+                      .filter((id) => id !== tag.id),
+                  }))}
                 class={cx(focusRing, chipRemove)}
               >
                 <IconX
@@ -476,7 +488,8 @@
         searchLabel="Search tags"
         items={tagItems}
         loading={tagCatalog === null}
-        onpick={async (id) => void (await save({ tagIds: [...tagIds, id] }))}
+        onpick={async (id) =>
+          void (await save((p) => ({ tagIds: withId(p.tags, id) })))}
         oncreate={createTag}
       />
       {#if errors.tagIds}
@@ -517,9 +530,11 @@
                 type="button"
                 aria-label="Remove {related.name}"
                 onclick={() =>
-                  void save({
-                    relatedIds: relatedIds.filter((id) => id !== related.id),
-                  })}
+                  void save((p) => ({
+                    relatedIds: p.related
+                      .map((r) => r.id)
+                      .filter((id) => id !== related.id),
+                  }))}
                 class={cx(
                   focusRing,
                   chipRemove,
@@ -541,7 +556,7 @@
         items={relatedItems}
         loading={projectCatalog === null}
         onpick={async (id) =>
-          void (await save({ relatedIds: [...relatedIds, id] }))}
+          void (await save((p) => ({ relatedIds: withId(p.related, id) })))}
       />
       {#if errors.relatedIds}
         <span class={errorText}>{errors.relatedIds}</span>

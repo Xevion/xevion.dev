@@ -14,6 +14,7 @@ export interface EditBar {
 class EditingStore {
   private static STORAGE_KEY = "xevion.editing";
   private static SAVED_MS = 2500;
+  private static ERROR_MS = 8000;
 
   on = $state(false);
   status = $state.raw<EditStatus | null>(null);
@@ -52,10 +53,16 @@ class EditingStore {
   report(status: EditStatus | null) {
     clearTimeout(this.clearTimer);
     this.status = status;
-    if (status?.kind === "saved") {
+    const lifetime =
+      status?.kind === "saved"
+        ? EditingStore.SAVED_MS
+        : status?.kind === "error"
+          ? EditingStore.ERROR_MS
+          : 0;
+    if (lifetime > 0) {
       this.clearTimer = setTimeout(() => {
         this.status = null;
-      }, EditingStore.SAVED_MS);
+      }, lifetime);
     }
   }
 }

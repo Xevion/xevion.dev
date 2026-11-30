@@ -14,7 +14,7 @@
   );
 </script>
 
-{#key projectDraft.epoch}
+{#key projectDraft.shortDescriptionEpoch}
   <EditableText
     value={project?.shortDescription ?? ""}
     label="Short description"
