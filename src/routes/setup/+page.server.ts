@@ -14,7 +14,7 @@ import type { Actions, PageServerLoad } from "./$types";
 const logger = getAppLogger("auth");
 
 export const load: PageServerLoad = ({ locals }) => {
-  if (locals.user) redirect(303, "/admin");
+  if (locals.user) redirect(303, "/");
   return {};
 };
 
@@ -65,6 +65,6 @@ export const actions: Actions = {
     );
     setSessionCookie(cookies, token, expiresAt);
     logger.info("initial account created", { username });
-    redirect(303, "/admin");
+    redirect(303, "/");
   },
 };

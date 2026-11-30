@@ -1,5 +1,4 @@
-// Every route's access rule lives here; hooks.server.ts is the only caller. access.test.ts walks
-// src/routes so a new route can't silently land on the wrong side of these rules.
+// Every route's access rule lives here; hooks.server.ts is the only caller.
 
 export type Access =
   | { kind: "allow" }
@@ -16,9 +15,6 @@ export interface AccessInput {
 }
 
 const ALLOW: Access = { kind: "allow" };
-
-/** Admin pages reachable without a session. */
-const PUBLIC_ADMIN_PAGES = new Set(["/admin/login"]);
 
 /** API reads that expose admin-only data. */
 const PRIVATE_API_READ_PREFIXES = [
@@ -52,13 +48,12 @@ export async function resolveAccess(input: AccessInput): Promise<Access> {
 
   if (pathname === "/setup") {
     return (await input.userExists())
-      ? { kind: "redirect", to: "/admin/login" }
+      ? { kind: "redirect", to: "/login" }
       : ALLOW;
   }
 
-  if (under(pathname, "/admin")) {
-    if (authenticated || PUBLIC_ADMIN_PAGES.has(pathname)) return ALLOW;
-    return { kind: "redirect", to: "/admin/login" };
+  if (under(pathname, "/authorize")) {
+    return authenticated ? ALLOW : { kind: "redirect", to: "/login" };
   }
 
   if (isApiPath(pathname)) {

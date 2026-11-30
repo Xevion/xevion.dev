@@ -12,11 +12,9 @@ src/routes/
   +layout.svelte, +layout.server.ts Root layout (session, settings)
   +error.svelte                     Error page
   projects/[slug]/                  Public project detail page
-  admin/
-    +layout.svelte                  Admin shell
-    projects/, tags/, sessions/     Management pages
-    settings/[[tab]]/               Settings with an optional tab param
-    authorize/[id]/                 CLI device-flow approval
+  login/                            Sign-in page
+  authorize/[id]/                   CLI device-flow approval
+  setup/                            One-time first-account setup
   api/                              +server.ts JSON endpoints
   internal/cron/                    Cron tick receiver (secret-gated)
   pgp/, keys/, resume/, sitemap.xml/, robots.txt/   Content and SEO endpoints
@@ -44,27 +42,20 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 };
 ```
 
-**Admin pages** call the same-origin API through `loadApi` (`src/lib/server/admin-load.ts`), which unwraps the `{ data }` envelope or throws the API's error:
-
-```typescript
-export const load: PageServerLoad = async ({ fetch }) => ({
-  projects: await loadApi<ApiAdminProject[]>(fetch, "/api/projects"),
-});
-```
+**Owner-only data** (drawers, in-place editing) is fetched from the browser through the API client below, only for the signed-in owner.
 
 ### Errors in Loads
 
 Loads return plain typed data; components never receive Results.
 
 - **Detail pages:** throw `error(404, "Project not found")` when the record is missing.
-- **Admin pages:** let `loadApi` throw on any failure, so admins see explicit errors.
 - **Optional extras:** catch, log with `getAppLogger`, and degrade (see `src/routes/projects/[slug]/+page.server.ts`).
 
 Use `refreshAll` instead of `invalidateAll` after mutations. External redirects need `{ external: true }`. Read page state through `$app/state` (`page`), never `$app/stores`.
 
 ## Browser API Client
 
-Admin components call the API from the browser through two layers:
+Edit-mode code calls the API from the browser through two layers:
 
 | Module                  | Role                                                                                                  |
 | ----------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -77,17 +68,16 @@ All functions return neverthrow `ResultAsync<T, ApiError>` and never throw. Call
 const result = await updateAdminTag(data);
 if (result.isErr()) {
   logger.error("Failed to update tag", { error: result.error });
-  toast.error(result.error.message);
   return;
 }
 ```
 
-`ApiError` (`src/lib/errors.ts`) is a plain object `{ status, code, message, fieldErrors? }` with `isNotFound` and `isAuthError` helper functions. A 401 from any call navigates to `/admin/login` once, unless the call passes `redirectOnUnauthorized: false`.
+`ApiError` (`src/lib/errors.ts`) is a plain object `{ status, code, message, fieldErrors? }` with `isNotFound` and `isAuthError` helper functions. A 401 from any call navigates to `/login` once, unless the call passes `redirectOnUnauthorized: false`.
 
 ## Type System
 
 - API response types come from `#lib/bindings/index.ts` (hand-maintained; see `STYLE.md`).
-- Request types for the admin client are in `src/lib/admin-types.ts`.
+- Request types for the browser API client are in `src/lib/admin-types.ts`.
 - Frontend-only types (form state, UI state, props) are defined next to their consumer.
 - Route types come from `./$types`.
 
@@ -127,7 +117,8 @@ Extract a component when it is reused, exceeds roughly 100 lines, has a stable d
 ### Layout
 
 - Shared components: `src/lib/components/`
-- Admin-only primitives (`Button`, `Input`, `Modal`, `Table`, ...): `src/lib/components/admin/`
+- Form primitives for the standalone pages (`Button`, `Input`, `Backdrop`): `src/lib/components/ui/`
+- Edit mode (drawers, in-place editors): `src/lib/components/edit/`
 - Project-detail pieces: `src/lib/components/project/`
 
 ### Props
@@ -194,7 +185,7 @@ Values that depend on the clock (relative ages) take an injectable `now` seeded 
 Styling is PandaCSS. Never use Tailwind classes.
 
 - Write styles with `css()` from `#styled-system/css`; compose and merge with `cx()`. Layout helpers come from `#styled-system/patterns` (`center`, `stack`, ...).
-- Variant components use recipes from `#styled-system/recipes` (see `src/lib/components/admin/Button.svelte`). Recipes used through wrapper components must declare `staticCss` for their variants, or only the defaults are emitted.
+- Variant components use recipes from `#styled-system/recipes` (see `src/lib/components/ui/Button.svelte`). Recipes used through wrapper components must declare `staticCss` for their variants, or only the defaults are emitted.
 - Tokens and recipes are configured in `panda.config.ts`. Run `panda codegen` after changing it; `styled-system/` is generated.
 - Dark mode uses the `_dark` condition: `css({ borderColor: "zinc.200", _dark: { borderColor: "zinc.800" } })`.
 - Use semantic tokens (`surface`, `text.secondary`) over literal colors where one exists.
@@ -204,10 +195,10 @@ Styling is PandaCSS. Never use Tailwind classes.
 
 ## Logging
 
-Use `getAppLogger(...)` in server code and `getLogger(["admin", ...])` from `@logtape/logtape` in browser code, with a category array that mirrors the module path:
+Use `getAppLogger(...)` in server code and `getLogger(["edit", ...])` from `@logtape/logtape` in browser code, with a category array that mirrors the module path:
 
 ```typescript
-const logger = getLogger(["admin", "components", "ProjectForm"]);
+const logger = getLogger(["edit", "drawer", "site"]);
 logger.error("Failed to save project", { error: result.error });
 ```
 

@@ -91,12 +91,14 @@
     if (data?.user) editing.init();
   });
 
-  // Check if current route is admin (admin has its own layout/background)
-  const isAdminRoute = $derived(page.url.pathname.startsWith("/admin"));
+  // Login and CLI authorization are standalone pages with their own backdrop
+  const isStandalone = (pathname: string | undefined) =>
+    pathname === "/login" || !!pathname?.startsWith("/authorize/");
+  const isStandaloneRoute = $derived(isStandalone(page.url.pathname));
   // Check if current route is internal (OG preview, etc.)
   const isInternalRoute = $derived(page.url.pathname.startsWith("/internal"));
   // Show global background for public pages only
-  const showGlobalBackground = $derived(!isAdminRoute && !isInternalRoute);
+  const showGlobalBackground = $derived(!isStandaloneRoute && !isInternalRoute);
 
   // Use View Transitions API for smooth page transitions (Chrome 111+, Safari 18+)
   onNavigate((navigation) => {
@@ -110,10 +112,11 @@
       return;
     }
 
-    // Skip transitions for admin routes (they have their own layout/style)
-    const fromAdmin = navigation.from?.url.pathname.startsWith("/admin");
-    const toAdmin = navigation.to?.url.pathname.startsWith("/admin");
-    if (fromAdmin || toAdmin) {
+    // Skip transitions to and from the standalone pages (no shared chrome)
+    if (
+      isStandalone(navigation.from?.url.pathname) ||
+      isStandalone(navigation.to?.url.pathname)
+    ) {
       return;
     }
 
@@ -144,7 +147,7 @@
     // Initialize theme store
     themeStore.init();
 
-    // Initialize auth store (checks sessionStorage for admin session)
+    // Initialize auth store (checks sessionStorage for the session flag)
     authStore.init();
 
     // Initialize PostHog telemetry (page views tracked via afterNavigate)

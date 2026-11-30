@@ -3,10 +3,8 @@ import type {
   ApiOgCard,
   ApiTag,
   ApiTagWithCount,
-  AdminStats,
   ApiSiteIdentity,
   ApiSiteSettings,
-  ApiProjectDetail,
   ApiProjectMedia,
   ApiRelatedTag,
   ApiSession,
@@ -24,12 +22,6 @@ import { NETWORK_ERROR, toApiError, type ApiError } from "./errors";
 
 export function getAdminProjects(): ResultAsync<ApiAdminProject[], ApiError> {
   return apiRequest<ApiAdminProject[]>("/api/projects", "GET");
-}
-
-export function getAdminProject(
-  id: string,
-): ResultAsync<ApiProjectDetail, ApiError> {
-  return apiRequest<ApiProjectDetail>(`/api/projects/${id}`, "GET");
 }
 
 export function getProjectContent(id: string): ResultAsync<BodyDoc, ApiError> {
@@ -108,15 +100,6 @@ export function getRelatedTags(
   return apiRequest<ApiRelatedTag[]>(`/api/tags/${slug}/related`, "GET");
 }
 
-export function getProjectMedia(
-  projectId: string,
-): ResultAsync<ApiProjectMedia[], ApiError> {
-  return apiRequest<ApiProjectMedia[]>(
-    `/api/projects/${projectId}/media`,
-    "GET",
-  );
-}
-
 export function uploadProjectMedia(
   projectId: string,
   file: File,
@@ -188,10 +171,6 @@ export function reorderProjectMedia(
     "PUT",
     { mediaIds },
   );
-}
-
-export function getAdminStats(): ResultAsync<AdminStats, ApiError> {
-  return apiRequest<AdminStats>("/api/stats", "GET");
 }
 
 export function getSettings(): ResultAsync<ApiSiteSettings, ApiError> {

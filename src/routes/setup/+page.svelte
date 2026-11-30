@@ -1,15 +1,18 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
-  import Button from "#lib/components/admin/Button.svelte";
+  import Button from "#lib/components/ui/Button.svelte";
+  import Backdrop from "#lib/components/ui/Backdrop.svelte";
   import {
-    adminInputBase,
-    adminInputError,
+    cardSurface,
+    inputBase,
+    inputError,
     errorTextClass,
     fieldWrapperClass,
     helpTextClass,
     labelClass,
-  } from "#lib/styles/admin.ts";
+    pageTitleClass,
+  } from "#lib/styles/ui.ts";
   import { css, cx } from "#styled-system/css";
   import { center } from "#styled-system/patterns";
   import type { PageProps } from "./$types";
@@ -24,16 +27,8 @@
   <title>Set up | xevion.dev</title>
 </svelte:head>
 
-<div
-  class={css({
-    pointerEvents: "none",
-    position: "fixed",
-    inset: "0",
-    zIndex: -20,
-    bg: "admin.bg",
-  })}
-></div>
-<main class={cx("page-main", center({ color: "admin.text" }))}>
+<Backdrop />
+<main class={cx("page-main", center({ color: "text.primary" }))}>
   <div
     class={css({
       px: "4",
@@ -44,16 +39,16 @@
   >
     <div class={css({ w: "full", maxW: "md", spaceY: "4" })}>
       <div
-        class={css({
-          rounded: "lg",
-          bg: "admin.surface",
-          borderWidth: "1px",
-          borderColor: "admin.border",
-          p: "8",
-          shadow: "2xl",
-          shadowColor: "black/10",
-          _dark: { shadowColor: "zinc.500/20" },
-        })}
+        class={cx(
+          cardSurface,
+          css({
+            rounded: "lg",
+            p: "8",
+            shadow: "2xl",
+            shadowColor: "black/10",
+            _dark: { shadowColor: "zinc.500/20" },
+          }),
+        )}
       >
         <form
           method="POST"
@@ -67,11 +62,7 @@
           class={css({ spaceY: "6" })}
         >
           <div>
-            <h1
-              class={css({ textStyle: "admin.pageTitle", color: "admin.text" })}
-            >
-              Create the admin account
-            </h1>
+            <h1 class={pageTitleClass}>Create the admin account</h1>
             <p class={helpTextClass}>
               One-time setup. This page disappears once an account exists.
             </p>
@@ -86,7 +77,7 @@
               autocomplete="username"
               required
               value={form?.username ?? ""}
-              class={cx(adminInputBase, errors.username && adminInputError)}
+              class={cx(inputBase, errors.username && inputError)}
             />
             {#if errors.username}<p class={errorTextClass}>
                 {errors.username}
@@ -102,7 +93,7 @@
               autocomplete="new-password"
               minlength="12"
               required
-              class={cx(adminInputBase, errors.password && adminInputError)}
+              class={cx(inputBase, errors.password && inputError)}
             />
             {#if errors.password}
               <p class={errorTextClass}>{errors.password}</p>
@@ -121,10 +112,7 @@
               type="password"
               autocomplete="new-password"
               required
-              class={cx(
-                adminInputBase,
-                errors.confirmPassword && adminInputError,
-              )}
+              class={cx(inputBase, errors.confirmPassword && inputError)}
             />
             {#if errors.confirmPassword}
               <p class={errorTextClass}>{errors.confirmPassword}</p>
@@ -151,8 +139,8 @@
           href={resolve("/")}
           class={css({
             fontSize: "sm",
-            color: "admin.textMuted",
-            _hover: { color: "admin.text" },
+            color: "text.tertiary",
+            _hover: { color: "text.primary" },
           })}
         >
           Back to site

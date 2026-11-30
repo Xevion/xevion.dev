@@ -3,14 +3,16 @@
   import { resolve } from "$app/paths";
   import { safeNextPath } from "#lib/redirects.ts";
   import { page } from "$app/state";
-  import Button from "#lib/components/admin/Button.svelte";
-  import Input from "#lib/components/admin/Input.svelte";
+  import Button from "#lib/components/ui/Button.svelte";
+  import Input from "#lib/components/ui/Input.svelte";
+  import Backdrop from "#lib/components/ui/Backdrop.svelte";
   import { authStore } from "#lib/stores/auth.svelte.ts";
   import { getLogger } from "@logtape/logtape";
   import { css, cx } from "#styled-system/css";
 
   const logger = getLogger(["admin", "login"]);
   import { center } from "#styled-system/patterns";
+  import { cardSurface } from "#lib/styles/ui.ts";
 
   let username = $state("");
   let password = $state("");
@@ -26,8 +28,7 @@
       const failure = await authStore.login(username, password);
 
       if (!failure) {
-        const nextUrl =
-          safeNextPath(page.url.searchParams.get("next")) ?? "/admin";
+        const nextUrl = safeNextPath(page.url.searchParams.get("next")) ?? "/";
         await goto(nextUrl, { refreshAll: true });
       } else if (failure.status === 429) {
         error = "Too many attempts. Try again later.";
@@ -46,33 +47,25 @@
 </script>
 
 <svelte:head>
-  <title>Admin Login | xevion.dev</title>
+  <title>Sign in | xevion.dev</title>
 </svelte:head>
 
-<div
-  class={css({
-    pointerEvents: "none",
-    position: "fixed",
-    inset: "0",
-    zIndex: -20,
-    bg: "admin.bg",
-  })}
-></div>
-<main class={cx("page-main", css({ color: "admin.text" }))}>
+<Backdrop />
+<main class={cx("page-main", css({ color: "text.primary" }))}>
   <div class={center({ minH: "100vh", px: "4" })}>
     <div class={css({ w: "full", maxW: "md", spaceY: "4" })}>
       <!-- Login Form -->
       <div
-        class={css({
-          rounded: "lg",
-          bg: "admin.surface",
-          borderWidth: "1px",
-          borderColor: "admin.border",
-          p: "8",
-          shadow: "2xl",
-          shadowColor: "black/10",
-          _dark: { shadowColor: "zinc.500/20" },
-        })}
+        class={cx(
+          cardSurface,
+          css({
+            rounded: "lg",
+            p: "8",
+            shadow: "2xl",
+            shadowColor: "black/10",
+            _dark: { shadowColor: "zinc.500/20" },
+          }),
+        )}
       >
         <form onsubmit={handleSubmit} class={css({ spaceY: "6" })}>
           <Input
@@ -126,8 +119,8 @@
           href={resolve("/")}
           class={css({
             fontSize: "sm",
-            color: "admin.textMuted",
-            _hover: { color: "admin.text" },
+            color: "text.tertiary",
+            _hover: { color: "text.primary" },
             transition: "colors",
           })}
         >

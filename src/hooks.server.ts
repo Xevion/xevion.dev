@@ -47,9 +47,7 @@ async function resolveUser(
 function loginRedirect(event: RequestEvent): string {
   const target = `${event.url.pathname}${event.url.search}`;
   const next = safeNextPath(target);
-  return next && next !== "/admin"
-    ? `/admin/login?next=${encodeURIComponent(next)}`
-    : "/admin/login";
+  return next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 }
 
 function withSecurityHeaders(response: Response, request: Request): Response {
@@ -126,10 +124,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
     if (access.kind === "not-found") error(404, "Not Found");
     if (access.kind === "redirect") {
-      redirect(
-        303,
-        access.to === "/admin/login" ? loginRedirect(event) : access.to,
-      );
+      redirect(303, access.to === "/login" ? loginRedirect(event) : access.to);
     }
   }
 

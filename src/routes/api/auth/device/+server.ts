@@ -24,7 +24,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   return ok({
     id: started.id,
     userCode: started.userCode,
-    verificationUrl: `${env.SITE_ORIGIN}/admin/authorize/${started.id}`,
+    verificationUrl: `${env.SITE_ORIGIN}/authorize/${started.id}`,
     expiresAt: started.expiresAt.toISOString(),
     interval: started.interval,
   });

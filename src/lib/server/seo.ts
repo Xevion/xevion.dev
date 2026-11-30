@@ -7,7 +7,9 @@ export function renderRobots(origin: string): string {
   return [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /admin/",
+    "Disallow: /login",
+    "Disallow: /authorize/",
+    "Disallow: /setup",
     "Disallow: /api/",
     "Disallow: /internal/",
     "",

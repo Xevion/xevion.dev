@@ -12,15 +12,17 @@ let redirecting = false;
 
 function handleLostSession(): void {
   if (!browser || redirecting) return;
-  if (window.location.pathname.startsWith("/admin/login")) return;
+  if (window.location.pathname.startsWith("/login")) return;
   redirecting = true;
 
   const target = `${window.location.pathname}${window.location.search}`;
-  const next = target === "/admin" ? "" : `&next=${encodeURIComponent(target)}`;
-  void goto(`${resolve("/admin/login")}?reason=expired${next}`, {
-    replaceState: true,
-    refreshAll: true,
-  }).finally(() => {
+  void goto(
+    `${resolve("/login")}?reason=expired&next=${encodeURIComponent(target)}`,
+    {
+      replaceState: true,
+      refreshAll: true,
+    },
+  ).finally(() => {
     redirecting = false;
   });
 }

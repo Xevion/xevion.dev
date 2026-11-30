@@ -52,7 +52,7 @@ export function toApiProject(p: ProjectRow): ApiProject { ... }
 
 ## Logging
 
-Server code uses LogTape through `getAppLogger(...category)` from `#lib/logger.ts`, which prefixes the `xevion` category. Browser code uses `getLogger(["admin", ...])` from `@logtape/logtape`. The CLI does not log; see CLI Output below.
+Server code uses LogTape through `getAppLogger(...category)` from `#lib/logger.ts`, which prefixes the `xevion` category. Browser code uses `getLogger(["edit", ...])` from `@logtape/logtape`. The CLI does not log; see CLI Output below.
 
 ```typescript
 const logger = getAppLogger("projects");
@@ -108,7 +108,7 @@ Never log secrets, tokens, cookies or credential-bearing URLs.
 | Layer                                | Mechanism                                                                                           |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `src/lib/server/**` and `+server.ts` | Throw `apiError(status, code, message, fieldErrors?)` or `notFound(what)` from `#lib/server/api.ts` |
-| Page and admin loads                 | `error(status, message)` from `@sveltejs/kit`                                                       |
+| Page loads                           | `error(status, message)` from `@sveltejs/kit`                                                       |
 | Browser API calls (`src/lib/api.ts`) | Return neverthrow `ResultAsync<T, ApiError>`; never throw                                           |
 | CLI (`cli/**`)                       | Throw `CliError` (`cli/errors.ts`); `main.ts` renders it and sets the exit code                     |
 
@@ -141,7 +141,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 - Request bodies are validated with arktype schemas through `parseJsonBody`, which fails the request with a 400 `VALIDATION_ERROR`.
 - Use `Response.json` (never the deprecated `json()`), and `ok(data, init?)` for success.
-- Route access is decided in `src/lib/server/access.ts`, not in handlers. Handlers read `locals.user` only to shape admin-aware output.
+- Route access is decided in `src/lib/server/access.ts`, not in handlers. Handlers read `locals.user` only to shape owner-aware output.
 - D1 has no interactive transactions: use `db.batch([...])` and respect the 100 bound-parameter limit (`src/lib/server/chunk.ts`).
 
 ### JSON Conventions
@@ -164,7 +164,7 @@ Types shared between the Worker, browser and CLI live in `src/lib/bindings/` and
 
 - Import with `import type { ApiProject } from "#lib/bindings/index.ts"`.
 - Update the binding in the same change as the mapper that produces it.
-- Request types that exist only for the admin client (`CreateProjectData`, ...) live in `src/lib/admin-types.ts`. Server-side request schemas are arktype schemas next to the code that consumes them (`ProjectInputSchema` in `src/lib/server/project-mutations.ts`).
+- Request types that exist only for the browser API client (`CreateProjectData`, ...) live in `src/lib/admin-types.ts`. Server-side request schemas are arktype schemas next to the code that consumes them (`ProjectInputSchema` in `src/lib/server/project-mutations.ts`).
 - The CLI keeps its own minimal copies in `cli/types.ts` of only the fields it reads, so the compiled binary does not pull in server code. It does share `src/lib/tiptap/*` with the server.
 
 ## CLI Conventions

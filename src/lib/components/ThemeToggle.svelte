@@ -5,7 +5,7 @@
   import { themeStore } from "#lib/stores/theme.svelte.ts";
   import { telemetry } from "#lib/telemetry/index.ts";
   import { iconButton } from "#styled-system/recipes";
-  import { iconMd } from "#lib/styles/admin.ts";
+  import { iconMd } from "#lib/styles/ui.ts";
   import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
   import IconSun from "~icons/lucide/sun";
   import IconMoon from "~icons/lucide/moon";

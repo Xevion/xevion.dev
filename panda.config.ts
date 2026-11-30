@@ -151,41 +151,6 @@ export default defineConfig({
               value: { base: "#71717a", _dark: "#a1a1aa" },
             },
           },
-          admin: {
-            bg: {
-              value: { base: "#f9fafb", _dark: "#0a0a0b" },
-            },
-            bgSecondary: {
-              value: { base: "#ffffff", _dark: "#18181b" },
-            },
-            surface: {
-              value: { base: "#ffffff", _dark: "#27272a" },
-            },
-            surfaceHover: {
-              value: { base: "#f3f4f6", _dark: "#3f3f46" },
-            },
-            border: {
-              value: { base: "#e5e7eb", _dark: "#27272a" },
-            },
-            borderHover: {
-              value: { base: "#d1d5db", _dark: "#3f3f46" },
-            },
-            text: {
-              value: { base: "#111827", _dark: "#fafafa" },
-            },
-            textSecondary: {
-              value: { base: "#4b5563", _dark: "#a1a1aa" },
-            },
-            textMuted: {
-              value: { base: "#6b7280", _dark: "#71717a" },
-            },
-            accent: {
-              value: { base: "#6366f1", _dark: "#6366f1" },
-            },
-            accentHover: {
-              value: { base: "#818cf8", _dark: "#818cf8" },
-            },
-          },
         },
       },
       textStyles: {
@@ -284,48 +249,23 @@ export default defineConfig({
             textTransform: "uppercase",
           },
         },
-        "admin.pageTitle": {
-          value: {
-            fontSize: "xl",
-            fontWeight: "semibold",
-          },
-        },
-        "admin.pageDescription": {
-          value: {
-            fontSize: "sm",
-          },
-        },
-        "admin.label": {
-          value: {
-            fontSize: "sm",
-            fontWeight: "medium",
-          },
-        },
-        "admin.helpText": {
-          value: {
-            fontSize: "xs",
-          },
-        },
-        "admin.sectionTitle": {
-          value: {
-            fontSize: "lg",
-            fontWeight: "semibold",
-          },
-        },
       },
       recipes: {
         button: defineRecipe({
           className: "button",
-          description: "Admin button with multiple variants and sizes",
-          // Consumed only through Button.svelte, which calls button({ variant, size })
-          // with dynamic props. Panda can't see those values statically, so without
-          // this it emits only the default variant — every danger/secondary/ghost/sized
-          // button silently falls back to base styles. Force-generate the full matrix.
-          staticCss: [{ variant: ["*"], size: ["*"] }],
+          description: "Form button for the standalone auth pages",
+          // Consumed only through Button.svelte, which calls button({ variant })
+          // with a dynamic prop. Panda can't see those values statically, so without
+          // this it emits only the default variant.
+          staticCss: [{ variant: ["*"] }],
           base: {
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
+            h: "9",
+            px: "4",
+            fontSize: "sm",
+            rounded: "md",
             fontWeight: "medium",
             cursor: "pointer",
             transition: "all",
@@ -342,81 +282,26 @@ export default defineConfig({
           variants: {
             variant: {
               primary: {
-                bg: "admin.accent",
+                bg: "indigo.500",
                 color: "white",
                 shadow: "sm",
-                _hover: { bg: "admin.accentHover", shadow: "sm" },
-                _focusVisible: { ringColor: "admin.accent" },
-              },
-              secondary: {
-                bg: { base: "zinc.200/60", _dark: "zinc.600/50" },
-                color: "admin.text",
-                borderWidth: "1px",
-                borderColor: { base: "zinc.400/50", _dark: "zinc.700" },
-                _hover: {
-                  borderColor: { base: "zinc.400", _dark: "zinc.500" },
-                  bg: { base: "zinc.300/70", _dark: "zinc.500/60" },
-                },
-                _focusVisible: { ringColor: "admin.accent" },
-              },
-              danger: {
-                bg: "red.600",
-                color: "white",
-                shadow: "sm",
-                _hover: { bg: "red.500", shadow: "sm" },
-                _focusVisible: { ringColor: "red.500" },
+                _hover: { bg: "indigo.400", shadow: "sm" },
+                _focusVisible: { ringColor: "indigo.500" },
               },
               ghost: {
-                color: "admin.text",
-                _hover: { bg: "admin.surfaceHover" },
-                _focusVisible: { ringColor: "admin.accent" },
+                color: "text.primary",
+                _hover: { bg: { base: "zinc.100", _dark: "zinc.700" } },
+                _focusVisible: { ringColor: "indigo.500" },
               },
-            },
-            size: {
-              sm: { h: "8", px: "3", fontSize: "sm", rounded: "sm" },
-              md: { h: "9", px: "4", fontSize: "sm", rounded: "md" },
-              lg: { h: "11", px: "6", fontSize: "base", rounded: "md" },
             },
           },
           defaultVariants: {
             variant: "primary",
-            size: "md",
-          },
-        }),
-        badge: defineRecipe({
-          className: "badge",
-          description: "Status badge for projects and events",
-          // Consumed through Badge.svelte with a dynamic variant (project status /
-          // event level), so Panda can't extract the values — emit them all.
-          staticCss: [{ variant: ["*"] }],
-          base: {
-            display: "inline-flex",
-            alignItems: "center",
-            rounded: "full",
-            px: "2.5",
-            py: "0.5",
-            fontSize: "xs",
-            fontWeight: "medium",
-          },
-          variants: {
-            variant: {
-              active: { bg: "emerald.500/10", color: "emerald.400" },
-              maintained: { bg: "indigo.500/10", color: "indigo.400" },
-              archived: { bg: "zinc.500/10", color: "zinc.400" },
-              hidden: { bg: "zinc.500/10", color: "zinc.500" },
-              info: { bg: "teal.500/10", color: "teal.400" },
-              warning: { bg: "amber.500/10", color: "amber.400" },
-              error: { bg: "red.500/10", color: "red.400" },
-              default: { bg: "zinc.500/10", color: "zinc.400" },
-            },
-          },
-          defaultVariants: {
-            variant: "default",
           },
         }),
         iconButton: defineRecipe({
           className: "icon-button",
-          description: "Icon-only button for theme toggle and admin actions",
+          description: "Icon-only button for the theme toggle",
           base: {
             position: "relative",
             display: "flex",
