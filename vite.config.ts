@@ -20,6 +20,35 @@ const printDevUrl: Plugin = {
   },
 };
 
+const wasmPrefix = "\0dev-wasm:";
+
+// Dev SSR runs in Node, where the Cloudflare plugin's CompiledWasm support (build only) is
+// absent. Serve each .wasm import as a compiled WebAssembly.Module, as workerd would.
+const devWasmModule: Plugin = {
+  name: "dev-wasm-module",
+  apply: "serve",
+  enforce: "pre",
+  applyToEnvironment: (environment) => environment.name === "ssr",
+  resolveId: {
+    filter: { id: /\.wasm(\?module)?$/ },
+    async handler(source, importer, options) {
+      const resolved = await this.resolve(source, importer, {
+        ...options,
+        skipSelf: true,
+      });
+      if (!resolved) return;
+      return wasmPrefix + resolved.id.replace(/\?module$/, "");
+    },
+  },
+  load: {
+    filter: { id: { include: [new RegExp(`^${wasmPrefix}`)] } },
+    handler(id) {
+      const file = JSON.stringify(id.slice(wasmPrefix.length));
+      return `import { readFileSync } from "node:fs";\nexport default new WebAssembly.Module(readFileSync(${file}));`;
+    },
+  },
+};
+
 export default defineConfig({
   plugins: [
     sveltekit({
@@ -34,6 +63,7 @@ export default defineConfig({
     }),
     Icons({ compiler: "svelte" }),
     printDevUrl,
+    devWasmModule,
   ],
   logLevel: "warn",
   clearScreen: false,
