@@ -68,13 +68,25 @@
         credentials: "same-origin",
       });
       if (!response.ok) {
-        renders[key] = { error: "The card could not be rendered." };
+        const body = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        const message =
+          body?.message ??
+          `The card could not be rendered (${response.status})`;
+        logger.warn("Preview render failed", {
+          status: response.status,
+          message,
+        });
+        renders[key] = { error: message };
         return;
       }
       renders[key] = { url: URL.createObjectURL(await response.blob()) };
     } catch (cause) {
       logger.warn("Preview render failed", { cause: String(cause) });
-      renders[key] = { error: "The card could not be rendered." };
+      renders[key] = {
+        error: `The card could not be rendered: ${String(cause)}`,
+      };
     }
   }
 
