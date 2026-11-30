@@ -2,7 +2,11 @@ import { getSchema } from "@tiptap/core";
 import { customAlphabet } from "nanoid";
 import type { Mark, MarkType, NodeType, Schema } from "@tiptap/pm/model";
 import { codeTokenIds } from "./code-tokens.ts";
-import { tiptapExtensions, uniqueIdOptions } from "./extensions.ts";
+import {
+  isAllowedLinkUri,
+  tiptapExtensions,
+  uniqueIdOptions,
+} from "./extensions.ts";
 
 export interface PmMark {
   type: string;
@@ -31,6 +35,7 @@ export type ValidationErrorKind =
   | "empty-text"
   | "text-with-content"
   | "non-text-with-text"
+  | "bad-attr"
   | "bad-link-scheme"
   | "bad-code-token"
   | "code-too-long";
@@ -56,8 +61,6 @@ export const MAX_CODE_TEXT_CHARS = 4096;
 
 // Depth beyond which the walk would risk the call stack; real documents sit far below it.
 const MAX_DEPTH = 128;
-
-const LINK_SCHEMES = ["http://", "https://", "mailto:"];
 
 const schema: Schema = getSchema(tiptapExtensions);
 
@@ -117,15 +120,102 @@ function markType(name: string): MarkType | undefined {
   return Object.hasOwn(schema.marks, name) ? schema.marks[name] : undefined;
 }
 
+/** Returns what the value must be when it is invalid, or undefined when it is fine. */
+type AttrRule = (value: unknown) => string | undefined;
+
+const stringOrNull: AttrRule = (v) =>
+  v === null || typeof v === "string" ? undefined : "a string or null";
+
+const oneOf =
+  (...allowed: string[]): AttrRule =>
+  (v) =>
+    typeof v === "string" && allowed.includes(v)
+      ? undefined
+      : `one of ${allowed.join(", ")}`;
+
+const integerIn =
+  (min: number, max: number): AttrRule =>
+  (v) =>
+    typeof v === "number" && Number.isInteger(v) && v >= min && v <= max
+      ? undefined
+      : `an integer from ${min} to ${max}`;
+
+/** An empty or null src is allowed: the renderer draws nothing for it. */
+const figureSrc: AttrRule = (v) => {
+  if (v === null || v === "") return undefined;
+  const expected = "an http(s) URL or a root-relative path";
+  if (typeof v !== "string") return expected;
+  if (/^https?:\/\//i.test(v)) {
+    try {
+      new URL(v);
+      return undefined;
+    } catch {
+      return expected;
+    }
+  }
+  return v.startsWith("/") && !/^\/[/\\]/.test(v) ? undefined : expected;
+};
+
+const NODE_ATTR_RULES: Record<string, Record<string, AttrRule>> = {
+  heading: { level: integerIn(2, 4) },
+  codeBlock: { language: stringOrNull },
+  orderedList: {
+    start: integerIn(0, 1_000_000),
+    type: (v) => (v === null ? undefined : oneOf("1", "a", "A", "i", "I")(v)),
+  },
+  figure: {
+    src: figureSrc,
+    alt: stringOrNull,
+    caption: stringOrNull,
+    kind: oneOf("image", "video"),
+  },
+  callout: { variant: oneOf("note", "tip", "warning") },
+  details: {
+    summary: stringOrNull,
+    open: (v) => (typeof v === "boolean" ? undefined : "a boolean"),
+  },
+};
+
+const MARK_ATTR_RULES: Record<string, Record<string, AttrRule>> = {
+  code: { lang: stringOrNull },
+  gloss: { note: stringOrNull },
+};
+
+/**
+ * Reads an attrs object, dropping keys the schema does not declare (except the block id) and
+ * rejecting declared values the renderer or editor cannot handle.
+ */
 function readAttrs(
   value: unknown,
+  type: NodeType | MarkType,
+  rules: Record<string, Record<string, AttrRule>>,
   path: number[],
   what: string,
 ): Record<string, unknown> | undefined {
   if (value === undefined || value === null) return undefined;
   if (!isRecord(value))
     fail("malformed", `${what} attrs must be an object`, path);
-  return Object.keys(value).length === 0 ? undefined : { ...value };
+  const declared = type.spec.attrs ?? {};
+  const typeRules = Object.hasOwn(rules, type.name) ? rules[type.name]! : {};
+  const kept: Record<string, unknown> = {};
+  for (const [key, attr] of Object.entries(value)) {
+    if (key === ID_ATTR) {
+      if (attr !== null && typeof attr !== "string")
+        fail("bad-attr", `${what} attr "id" must be a string or null`, path);
+    } else if (!Object.hasOwn(declared, key)) {
+      continue;
+    } else if (Object.hasOwn(typeRules, key)) {
+      const expected = typeRules[key]!(attr);
+      if (expected !== undefined)
+        fail(
+          "bad-attr",
+          `"${type.name}" attr "${key}" must be ${expected}`,
+          path,
+        );
+    }
+    kept[key] = attr;
+  }
+  return Object.keys(kept).length === 0 ? undefined : kept;
 }
 
 function checkMark(
@@ -137,17 +227,18 @@ function checkMark(
     fail("malformed", "a mark must be an object with a string type", path);
   const type = markType(raw.type);
   if (!type) fail("unknown-mark", `unknown mark type "${raw.type}"`, path);
-  const attrs = readAttrs(raw.attrs, path, "mark");
+  let attrs = readAttrs(raw.attrs, type, MARK_ATTR_RULES, path, "mark");
 
   if (raw.type === "link") {
     const href = typeof attrs?.href === "string" ? attrs.href : "";
-    const lower = href.toLowerCase();
-    if (!LINK_SCHEMES.some((scheme) => lower.startsWith(scheme)))
+    if (!isAllowedLinkUri(href))
       fail(
         "bad-link-scheme",
         `link uses a disallowed URL scheme: "${href}"`,
         path,
       );
+    // target, rel and class belong to the renderer, never to the author.
+    attrs = { href };
   }
 
   if (raw.type === "code") {
@@ -203,7 +294,7 @@ function checkNode(raw: unknown, path: number[]): Checked {
   const rawText = raw.text ?? undefined;
   if (rawText !== undefined && typeof rawText !== "string")
     fail("malformed", "node text must be a string", path);
-  const attrs = readAttrs(raw.attrs, path, "node");
+  const attrs = readAttrs(raw.attrs, type, NODE_ATTR_RULES, path, "node");
 
   const isText = raw.type === "text";
   if (isText) {
@@ -342,26 +433,38 @@ function collectIds(node: PmNode, used: Set<string>): void {
   for (const child of node.content ?? []) collectIds(child, used);
 }
 
-function stamp(node: PmNode, used: Set<string>, genId: () => string): PmNode {
+function stamp(
+  node: PmNode,
+  used: Set<string>,
+  seen: Set<string>,
+  genId: () => string,
+): PmNode {
   if (!node.content) return node;
   return {
     ...node,
     content: node.content.map((child) => {
       let next = child;
-      if (ID_TYPES.has(child.type) && !blockId(child)) {
-        let id = genId();
-        while (used.has(id)) id = genId();
-        used.add(id);
-        next = { ...child, attrs: { ...child.attrs, [ID_ATTR]: id } };
+      if (ID_TYPES.has(child.type)) {
+        const id = blockId(child);
+        if (id && !seen.has(id)) {
+          seen.add(id);
+        } else {
+          let fresh = genId();
+          while (used.has(fresh)) fresh = genId();
+          used.add(fresh);
+          seen.add(fresh);
+          next = { ...child, attrs: { ...child.attrs, [ID_ATTR]: fresh } };
+        }
       }
-      return stamp(next, used, genId);
+      return stamp(next, used, seen, genId);
     }),
   };
 }
 
 /**
- * Returns a copy of `doc` with a unique id stamped on every block node lacking one, leaving
- * existing ids alone. The root and inline nodes are never stamped.
+ * Returns a copy of `doc` with a unique id on every block node: missing ids are stamped, the
+ * first occurrence of an id is kept, and later duplicates are re-stamped. The root and inline
+ * nodes are never stamped.
  */
 export function ensureBlockIds(
   doc: PmNode,
@@ -369,7 +472,7 @@ export function ensureBlockIds(
 ): PmNode {
   const used = new Set<string>();
   collectIds(doc, used);
-  return stamp(doc, used, genId);
+  return stamp(doc, used, new Set(), genId);
 }
 
 /** The value to persist for `doc`: null for a document with no blocks. */

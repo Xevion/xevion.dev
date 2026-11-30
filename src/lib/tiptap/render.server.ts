@@ -2,9 +2,9 @@ import { renderToHTMLString } from "@tiptap/static-renderer/pm/html-string";
 import sanitizeHtml from "sanitize-html";
 import GithubSlugger from "github-slugger";
 import type { JSONContent } from "@tiptap/core";
-import { tiptapExtensions } from "./extensions";
-import { getHighlighter } from "./shiki.server";
-import { codeTokenIds } from "./code-tokens";
+import { tiptapExtensions } from "./extensions.ts";
+import { getHighlighter } from "./shiki.server.ts";
+import { codeTokenIds } from "./code-tokens.ts";
 
 /**
  * Cap on the length of a `lang`-highlighted inline-code run. Inline code is short
@@ -24,9 +24,8 @@ export type { TocItem };
  * — it bounds what a future content-import path or schema change could emit.
  *
  * Tags are sanitize-html's safe defaults minus `h1` (the page already owns the
- * sole h1; body headings are h2–h4 per the editor schema). `img` is intentionally
- * absent from the defaults — there is no image node in the schema yet, so nothing
- * should emit one.
+ * sole h1; body headings are h2–h4 per the editor schema). `img` and `video` are
+ * added for the figure node, which is the only thing that emits them.
  *
  * `style` is allowed only on the code-block elements, and `allowedStyles` is
  * locked to the two declarations Shiki actually emits: a per-token `color` and a
@@ -57,6 +56,7 @@ const sanitizeOptions: sanitizeHtml.IOptions = {
     video: ["src", "autoplay", "loop", "muted", "playsinline", "poster"],
     aside: ["data-variant"],
     details: ["open"],
+    ol: ["start"],
     h2: ["id"],
     h3: ["id"],
     h4: ["id"],
@@ -75,22 +75,35 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const TAG = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+const KEYCAP_SKIP = new Set(["code", "pre", "kbd"]);
+
 /**
- * Turn `[[Key]]` tokens in the prose into `<kbd>` keycaps, leaving any `<pre>`
- * code blocks untouched so code samples that happen to contain `[[…]]` survive.
+ * Turn `[[Key]]` tokens in text nodes into `<kbd>` keycaps. Tag markup, attribute values and
+ * anything inside `code`, `pre` or `kbd` stay untouched. Text is already escaped by the renderer,
+ * so the key is emitted as found.
  */
 function applyKeycaps(html: string): string {
-  return html
-    .split(/(<pre[\s\S]*?<\/pre>)/g)
-    .map((segment, i) =>
-      i % 2 === 1
-        ? segment
-        : segment.replace(
-            /\[\[([^\]]+)\]\]/g,
-            (_, key: string) => `<kbd>${escapeHtml(key)}</kbd>`,
-          ),
-    )
-    .join("");
+  let out = "";
+  let last = 0;
+  let skipDepth = 0;
+  const text = (chunk: string) =>
+    skipDepth > 0
+      ? chunk
+      : chunk.replace(
+          /\[\[([^\]]+)\]\]/g,
+          (_, key: string) => `<kbd>${key}</kbd>`,
+        );
+  for (const match of html.matchAll(TAG)) {
+    out += text(html.slice(last, match.index));
+    out += match[0];
+    last = match.index + match[0].length;
+    const tag = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)/.exec(match[0]);
+    if (tag && KEYCAP_SKIP.has(tag[2]!.toLowerCase())) {
+      skipDepth = tag[1] ? Math.max(0, skipDepth - 1) : skipDepth + 1;
+    }
+  }
+  return out + text(html.slice(last));
 }
 
 /**
@@ -117,12 +130,18 @@ export async function renderDetailContent(
     options: {
       nodeMapping: {
         heading: ({ node, children }) => {
-          const level = (node.attrs.level as number | null) ?? 2;
+          const rawLevel = node.attrs.level;
+          const level =
+            rawLevel === 2 || rawLevel === 3 || rawLevel === 4 ? rawLevel : 2;
           const text = node.textContent;
-          const id = slugger.slug(text);
+          if (text.trim() === "") return "";
           const inner = Array.isArray(children)
             ? children.join("")
             : (children ?? "");
+          const id = slugger.slug(text);
+          // Punctuation-only text slugs to nothing: no anchor target, no TOC entry.
+          if (id === "")
+            return `<h${level} class="rd-heading">${inner}</h${level}>`;
           toc.push({ level, text, id });
           // The heading text itself is the permalink (the slug id is the anchor
           // target); it reads as plain heading text and only tints on hover.
@@ -147,11 +166,15 @@ export async function renderDetailContent(
           return `<div class="rd-codeblock">${head}<div class="rd-codeblock-body">${shiki}</div></div>`;
         },
         figure: ({ node }) => {
-          const src = (node.attrs.src as string | null) ?? "";
+          const attr = (name: string): string =>
+            typeof node.attrs[name] === "string"
+              ? (node.attrs[name] as string)
+              : "";
+          const src = attr("src");
           if (!src) return "";
-          const alt = (node.attrs.alt as string | null) ?? "";
-          const caption = (node.attrs.caption as string | null) ?? "";
-          const kind = (node.attrs.kind as string | null) ?? "image";
+          const alt = attr("alt");
+          const caption = attr("caption");
+          const kind = attr("kind");
           const media =
             kind === "video"
               ? `<video class="rd-figure-media" src="${escapeHtml(src)}" autoplay loop muted playsinline></video>`

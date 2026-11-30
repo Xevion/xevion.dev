@@ -355,6 +355,114 @@ describe("validateDoc code marks", () => {
   });
 });
 
+describe("validateDoc attr values", () => {
+  const block = (type: string, attrs: Record<string, unknown>): PmNode => {
+    const node: PmNode = { type, attrs };
+    if (["callout", "details"].includes(type)) node.content = [para(text("x"))];
+    if (type === "heading" || type === "codeBlock") node.content = [text("x")];
+    return doc(node);
+  };
+
+  it.each([
+    ["figure", { src: 123 }],
+    ["figure", { src: "foo.png" }],
+    ["figure", { src: "//evil.example/x.png" }],
+    ["figure", { src: "/\\evil.example/x.png" }],
+    ["figure", { src: "javascript:alert(1)" }],
+    ["figure", { src: "https://" }],
+    ["figure", { src: "/a.png", kind: "iframe" }],
+    ["figure", { src: "/a.png", alt: 5 }],
+    ["figure", { src: "/a.png", caption: {} }],
+    ["codeBlock", { language: 5 }],
+    ["codeBlock", { language: { x: 1 } }],
+    ["details", { summary: 5 }],
+    ["details", { summary: {} }],
+    ["details", { open: "yes" }],
+    ["heading", { level: 1 }],
+    ["heading", { level: 7 }],
+    ["heading", { level: "2 onclick=x" }],
+    ["heading", { level: 2.5 }],
+    ["callout", { variant: "danger" }],
+    ["callout", { variant: 1 }],
+    ["orderedList", { start: "3" }],
+    ["paragraph", { id: 7 }],
+  ])("rejects %s %j", (type, attrs) => {
+    const result = failure(
+      type === "orderedList"
+        ? doc({
+            type,
+            attrs,
+            content: [{ type: "listItem", content: [para(text("x"))] }],
+          })
+        : block(type, attrs),
+    );
+    expect(result.kind).toBe("bad-attr");
+    expect(result.message).toContain(`(at .0)`);
+  });
+
+  it.each([
+    ["figure", { src: "https://media.example/a.png", kind: "video" }],
+    ["figure", { src: "/media/a.png", alt: null, caption: "c" }],
+    ["figure", { src: "" }],
+    ["figure", { src: null }],
+    ["codeBlock", { language: null }],
+    ["codeBlock", { language: "rust" }],
+    ["details", { summary: "More", open: true }],
+    ["heading", { level: 2 }],
+    ["heading", { level: 4 }],
+    ["callout", { variant: "tip" }],
+  ])("accepts %s %j", (type, attrs) => {
+    expect(validateDoc(block(type, attrs)).ok).toBe(true);
+  });
+
+  it("drops attr keys the schema does not declare but keeps the id", () => {
+    const result = validateDoc(
+      doc({
+        type: "callout",
+        attrs: { variant: "tip", id: "keep", onclick: "x" },
+        content: [para(text("x"))],
+      }),
+    );
+    assertOk(result);
+    expect(result.doc.content![0]!.attrs).toEqual({
+      variant: "tip",
+      id: "keep",
+    });
+  });
+
+  it("canonicalizes a link mark to its href", () => {
+    const result = validateDoc(
+      doc(
+        para(
+          text("x", [
+            {
+              type: "link",
+              attrs: {
+                href: "https://a.test",
+                target: "_self",
+                rel: "opener",
+                class: "evil",
+                title: "t",
+              },
+            },
+          ]),
+        ),
+      ),
+    );
+    assertOk(result);
+    expect(result.doc.content![0]!.content![0]!.marks).toEqual([
+      { type: "link", attrs: { href: "https://a.test" } },
+    ]);
+  });
+
+  it("rejects a non-string code lang or gloss note", () => {
+    const mark = (type: string, attrs: Record<string, unknown>) =>
+      doc(para(text("x", [{ type, attrs }])));
+    expect(failure(mark("code", { lang: 5 })).kind).toBe("bad-attr");
+    expect(failure(mark("gloss", { note: {} })).kind).toBe("bad-attr");
+  });
+});
+
 describe("ensureBlockIds", () => {
   const fixture = doc(para(text("p")), {
     type: "bulletList",
@@ -389,6 +497,27 @@ describe("ensureBlockIds", () => {
       counter(),
     );
     expect(stamped.content?.[1]?.attrs?.id).toBe("g2");
+  });
+
+  it("re-stamps the second and later occurrences of a duplicate id", () => {
+    const withId = (id: string, text_: string): PmNode => ({
+      type: "paragraph",
+      attrs: { id },
+      content: [text(text_)],
+    });
+    const stamped = ensureBlockIds(
+      doc(
+        {
+          type: "callout",
+          attrs: { id: "dup" },
+          content: [withId("dup", "nested"), withId("other", "n2")],
+        },
+        withId("dup", "top"),
+        withId("other", "n3"),
+      ),
+      counter(),
+    );
+    expect(idsOf(stamped)).toEqual(["dup", "g1", "other", "g2", "g3"]);
   });
 
   it("keeps other attrs when stamping", () => {

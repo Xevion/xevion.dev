@@ -225,6 +225,34 @@ function setBlockId(node: DocNode, id: string): void {
   node.attrs = { ...node.attrs, [ID_ATTR]: id };
 }
 
+function clearBlockId(node: DocNode): void {
+  if (!node.attrs) return;
+  const rest = { ...node.attrs };
+  delete rest[ID_ATTR];
+  if (Object.keys(rest).length > 0) node.attrs = rest;
+  else delete node.attrs;
+}
+
+function collectIds(node: DocNode, into: Set<string>, skip?: DocNode): void {
+  if (node === skip) return;
+  const id = blockId(node);
+  if (id !== undefined) into.add(id);
+  for (const child of node.content ?? []) collectIds(child, into, skip);
+}
+
+/**
+ * Strip ids inside `node` that are already in `taken` (or repeat within the subtree), so a
+ * copied block never duplicates an id. Surviving ids join `taken`; `applyAll` backfills the rest.
+ */
+function dropTakenIds(node: DocNode, taken: Set<string>): void {
+  const id = blockId(node);
+  if (id !== undefined) {
+    if (taken.has(id)) clearBlockId(node);
+    else taken.add(id);
+  }
+  for (const child of node.content ?? []) dropTakenIds(child, taken);
+}
+
 /** A node's own text from its direct text children only. */
 export function directText(node: DocNode): string {
   return (node.content ?? [])
@@ -350,6 +378,9 @@ export function insertBlock(
   if (findPath(doc, newId)) throw OpError.duplicateId(newId);
   const [parent, at] = resolveAnchor(doc, anchor);
   setBlockId(node, newId);
+  const taken = new Set<string>([newId]);
+  collectIds(doc, taken);
+  for (const child of node.content ?? []) dropTakenIds(child, taken);
   contentAt(doc, parent).splice(at, 0, node);
   return node;
 }
@@ -362,8 +393,18 @@ export function replaceBlock(
 ): DocNode {
   const path = resolveLocator(doc, target);
   if (!path) throw OpError.notFound(locatorToString(target));
-  const existing = blockId(nodeAtPath(doc, path)!);
-  if (existing !== undefined) setBlockId(node, existing);
+  const located = nodeAtPath(doc, path)!;
+  const existing = blockId(located);
+  // Ids inside the replaced subtree are freed, so the replacement may reuse them.
+  const taken = new Set<string>();
+  collectIds(doc, taken, located);
+  if (existing !== undefined) {
+    setBlockId(node, existing);
+    taken.add(existing);
+    for (const child of node.content ?? []) dropTakenIds(child, taken);
+  } else {
+    dropTakenIds(node, taken);
+  }
   const [parent, index] = splitLast(path);
   contentAt(doc, parent)[index] = node;
   return node;

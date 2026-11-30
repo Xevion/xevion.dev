@@ -4,7 +4,7 @@ import {
   type LanguageInput,
 } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import { codeLanguages } from "./languages";
+import { codeLanguages } from "./languages.ts";
 
 /**
  * Shiki grammar loaders keyed by the language id used in {@link codeLanguages}.

@@ -136,6 +136,67 @@ describe("replace", () => {
   });
 });
 
+describe("duplicate ids in inserted and replacement subtrees", () => {
+  const withId = (node: DocNode, nodeId: string): DocNode => ({
+    ...node,
+    attrs: { ...node.attrs, id: nodeId },
+  });
+  const callout = (): DocNode => ({
+    type: "callout",
+    attrs: { id: "cal" },
+    content: [withId(para("inner"), "par")],
+  });
+  const allIds = (node: DocNode): string[] => [
+    ...(blockId(node) ? [blockId(node)!] : []),
+    ...(node.content ?? []).flatMap(allIds),
+  ];
+
+  it("insert strips descendant ids that already exist in the document", () => {
+    const doc = emptyDoc();
+    insertBlock(doc, END, callout(), "cal");
+    const copy = structuredClone(doc.content![0]!);
+    const out = applyAll(
+      doc,
+      [{ op: "insert", anchor: END, node: copy }],
+      counter(),
+    );
+    const found = allIds(out);
+    expect(found).toEqual(["cal", "par", "g1", "g2"]);
+    expect(new Set(found).size).toBe(found.length);
+    expect(blockId(docAt(out, id("par"))!)).toBe("par");
+    expect(docAt(out, id("par"))).toBe(out.content![0]!.content![0]);
+  });
+
+  it("insert drops a repeated id inside the new subtree and keeps non-colliding ones", () => {
+    const doc = seed();
+    const node: DocNode = {
+      type: "callout",
+      content: [withId(para("a"), "fresh"), withId(para("b"), "fresh")],
+    };
+    insertBlock(doc, END, node, "cal");
+    expect(allIds(doc)).toEqual(["a", "b", "c", "cal", "fresh"]);
+  });
+
+  it("replace keeps the target id and strips colliding descendants", () => {
+    const doc = emptyDoc();
+    insertBlock(doc, END, callout(), "cal");
+    insertBlock(doc, END, para("other"), "other");
+    const incoming: DocNode = {
+      type: "callout",
+      content: [withId(para("x"), "other"), withId(para("y"), "own")],
+    };
+    replaceBlock(doc, id("cal"), incoming);
+    expect(allIds(doc)).toEqual(["cal", "own", "other"]);
+  });
+
+  it("replace may reuse ids from the subtree it replaces", () => {
+    const doc = emptyDoc();
+    insertBlock(doc, END, callout(), "cal");
+    replaceBlock(doc, id("cal"), callout());
+    expect(allIds(doc)).toEqual(["cal", "par"]);
+  });
+});
+
 describe("delete", () => {
   it("removes the block and returns it", () => {
     const doc = seed();

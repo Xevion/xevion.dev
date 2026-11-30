@@ -5,6 +5,18 @@ import { Node, Mark } from "@tiptap/core";
 import { customAlphabet } from "nanoid";
 import type { Extensions } from "@tiptap/core";
 
+/** URL schemes a link mark may carry; the write path and the editor share this list. */
+export const LINK_SCHEMES: readonly string[] = [
+  "http://",
+  "https://",
+  "mailto:",
+];
+
+export function isAllowedLinkUri(href: string): boolean {
+  const lower = href.toLowerCase();
+  return LINK_SCHEMES.some((scheme) => lower.startsWith(scheme));
+}
+
 type StarterKitOptions = Parameters<typeof StarterKit.configure>[0];
 type UniqueIdOptions = Parameters<typeof UniqueID.configure>[0];
 
@@ -17,6 +29,7 @@ export const starterKitOptions: StarterKitOptions = {
   heading: { levels: [2, 3, 4] },
   link: {
     openOnClick: false,
+    isAllowedUri: (url) => isAllowedLinkUri(url),
     HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
   },
   // The inline `code` mark is replaced by HighlightableCode (below) in both
@@ -24,12 +37,7 @@ export const starterKitOptions: StarterKitOptions = {
   code: false,
 };
 
-/**
- * Mints an 8-character lowercase-alphanumeric id, kept byte-for-byte compatible
- * with Rust's `generate_block_id` (src/pm.rs): the same 36-char `[a-z0-9]`
- * alphabet and length, so a block's id reads identically whether it was minted
- * in the editor or stamped server-side.
- */
+/** Mints an 8-character `[a-z0-9]` id, the same shape the CLI and write path mint. */
 const generateBlockId = customAlphabet(
   "abcdefghijklmnopqrstuvwxyz0123456789",
   8,
@@ -38,9 +46,8 @@ const generateBlockId = customAlphabet(
 /**
  * Stamps a stable `id` attr onto every block-level node. Shared by both
  * extension arrays so authored ids survive the round-trip to the server renderer
- * and back. The attribute name defaults to `id`, matching `pm::ID_ATTR`; Rust's
- * `/content` ops address top-level blocks by this id, and ids on nested nodes
- * (a paragraph inside a list item, say) ride along as inert, harmless data.
+ * and back. The CLI's `/content` ops address blocks by this id, and ids on nested
+ * nodes (a paragraph inside a list item, say) are addressable too.
  */
 export const uniqueIdOptions: UniqueIdOptions = {
   types: [
@@ -62,7 +69,7 @@ export const uniqueIdOptions: UniqueIdOptions = {
 
 /**
  * String attr that round-trips through a `data-*` HTML attribute, so a node with
- * no editor node-view still preserves its data when the admin editor re-saves
+ * no editor node-view still preserves its data when the editor re-saves
  * the document (TipTap serializes via `renderHTML`, re-parses via `parseHTML`).
  */
 function dataAttr(name: string, fallback: string | null = null) {
@@ -206,6 +213,7 @@ export const Details = Node.create({
     return [
       {
         tag: "details",
+        contentElement: ".rd-details-body",
         getAttrs: (el: HTMLElement) => ({
           summary: el.querySelector("summary")?.textContent ?? "Details",
           open: el.hasAttribute("open"),
@@ -232,7 +240,7 @@ export const Details = Node.create({
  * - `excludes: ""` (the default is `"_"`, which excludes every other mark) so a
  *   code span can coexist with a `link` or emphasis. The default silently
  *   destroyed authored code+link spans the moment they hit the editor, since the
- *   schema forbade the combination the permissive Rust model (src/pm.rs) allows.
+ *   schema forbade a combination the write path accepts.
  * - `lang`/`token` attrs that drive inline syntax highlighting — `lang` selects a
  *   Shiki grammar (the span renders as an inline code block), `token` names one
  *   author-declared kind (a semantic color). Declaring them on the schema is what
