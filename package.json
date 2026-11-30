@@ -48,6 +48,7 @@
     "drizzle-orm": "^0.45.4",
     "github-slugger": "^2.0.0",
     "lowlight": "^3.3.0",
+    "mediabunny": "^1.66.5",
     "nanoid": "^5.1.11",
     "neverthrow": "^8.2.0",
     "overlayscrollbars": "^2.13.0",
@@ -55,8 +56,7 @@
     "posthog-js": "^1.323.0",
     "sanitize-html": "^2.17.4",
     "seedrandom": "^3.0.5",
-    "shiki": "^4.2.0",
-    "sveltekit-superforms": "^3.1.0"
+    "shiki": "^4.2.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.9.2",
@@ -78,6 +78,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-svelte": "^3.14.0",
     "globals": "^17.0.0",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.8.0",
     "prettier-plugin-svelte": "^3.4.1",
     "smol-toml": "^1.9.1",
@@ -91,7 +92,6 @@
     "wrangler": "^4.168.0"
   },
   "imports": {
-    "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*",
     "#styled-system/*": {
       "types": "./styled-system/*/index.d.ts",
