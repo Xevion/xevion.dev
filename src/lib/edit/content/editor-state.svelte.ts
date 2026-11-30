@@ -10,6 +10,7 @@ export type MarkPanel = "link" | "gloss";
 export class EditorState {
   focused = $state(false);
   private version = $state(0);
+  private ticks = 0;
 
   constructor(readonly editor: Editor) {
     editor.on("transaction", this.bump);
@@ -18,8 +19,9 @@ export class EditorState {
     this.focused = editor.isFocused;
   }
 
+  // Counts outside the signal so an event fired from inside an effect never subscribes it.
   private bump = () => {
-    this.version++;
+    this.version = ++this.ticks;
   };
   private onFocus = () => {
     this.focused = true;
@@ -29,6 +31,11 @@ export class EditorState {
     this.focused = false;
     this.bump();
   };
+
+  /** Changes on every transaction and focus change. */
+  get revision(): number {
+    return this.version;
+  }
 
   isActive(name: string, attrs?: Record<string, unknown>): boolean {
     void this.version;

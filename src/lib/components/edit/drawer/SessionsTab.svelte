@@ -39,6 +39,7 @@
   let repeatPassword = $state("");
   let passwordErrors = $state<Record<string, string>>({});
   let changing = $state(false);
+  const uid = $props.id();
 
   async function load() {
     await getSessions().match(
@@ -258,14 +259,12 @@
   {#if errorMessage}
     <p role="alert" class={errorText}>{errorMessage}</p>
   {/if}
-  {#if message}
-    <p
-      role="status"
-      class={css({ textStyle: "type.small", color: "text.secondary" })}
-    >
-      {message}
-    </p>
-  {/if}
+  <p
+    role="status"
+    class={css({ textStyle: "type.small", color: "text.secondary" })}
+  >
+    {#if message}{message}{/if}
+  </p>
 
   <div
     class={css({
@@ -292,45 +291,72 @@
         {#if passwordErrors.form}
           <p role="alert" class={errorText}>{passwordErrors.form}</p>
         {/if}
-        <label class={fieldLabel}>
-          Current password
-          <input
-            type="password"
-            bind:value={currentPassword}
-            autocomplete="current-password"
-            aria-invalid={passwordErrors.currentPassword ? true : undefined}
-            class={textInput}
-          />
+        <div
+          class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
+        >
+          <label class={fieldLabel}>
+            Current password
+            <input
+              type="password"
+              bind:value={currentPassword}
+              autocomplete="current-password"
+              aria-invalid={passwordErrors.currentPassword ? true : undefined}
+              aria-describedby={passwordErrors.currentPassword
+                ? `${uid}-currentPassword`
+                : undefined}
+              class={textInput}
+            />
+          </label>
           {#if passwordErrors.currentPassword}
-            <span class={errorText}>{passwordErrors.currentPassword}</span>
+            <span id="{uid}-currentPassword" class={errorText}
+              >{passwordErrors.currentPassword}</span
+            >
           {/if}
-        </label>
-        <label class={fieldLabel}>
-          New password
-          <input
-            type="password"
-            bind:value={newPassword}
-            autocomplete="new-password"
-            aria-invalid={passwordErrors.newPassword ? true : undefined}
-            class={textInput}
-          />
+        </div>
+        <div
+          class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
+        >
+          <label class={fieldLabel}>
+            New password
+            <input
+              type="password"
+              bind:value={newPassword}
+              autocomplete="new-password"
+              aria-invalid={passwordErrors.newPassword ? true : undefined}
+              aria-describedby={passwordErrors.newPassword
+                ? `${uid}-newPassword`
+                : undefined}
+              class={textInput}
+            />
+          </label>
           {#if passwordErrors.newPassword}
-            <span class={errorText}>{passwordErrors.newPassword}</span>
+            <span id="{uid}-newPassword" class={errorText}
+              >{passwordErrors.newPassword}</span
+            >
           {/if}
-        </label>
-        <label class={fieldLabel}>
-          Repeat new password
-          <input
-            type="password"
-            bind:value={repeatPassword}
-            autocomplete="new-password"
-            aria-invalid={passwordErrors.repeat ? true : undefined}
-            class={textInput}
-          />
+        </div>
+        <div
+          class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
+        >
+          <label class={fieldLabel}>
+            Repeat new password
+            <input
+              type="password"
+              bind:value={repeatPassword}
+              autocomplete="new-password"
+              aria-invalid={passwordErrors.repeat ? true : undefined}
+              aria-describedby={passwordErrors.repeat
+                ? `${uid}-repeat`
+                : undefined}
+              class={textInput}
+            />
+          </label>
           {#if passwordErrors.repeat}
-            <span class={errorText}>{passwordErrors.repeat}</span>
+            <span id="{uid}-repeat" class={errorText}
+              >{passwordErrors.repeat}</span
+            >
           {/if}
-        </label>
+        </div>
         <span class={css({ display: "flex", gap: "8px" })}>
           <button
             type="button"

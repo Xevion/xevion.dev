@@ -1,5 +1,6 @@
 <script lang="ts">
   import { refreshAll } from "$app/navigation";
+  import { untrack } from "svelte";
   import { getLogger } from "@logtape/logtape";
   import { css, cx } from "#styled-system/css";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
@@ -13,6 +14,8 @@
     uploadMedia,
   } from "#lib/edit/media-upload.ts";
   import { focusRing, outlineButton } from "#lib/components/home/styles.ts";
+  import { lockPageScroll } from "#lib/scroll-lock.ts";
+  import { editing } from "#lib/stores/editing.svelte.ts";
   import { errorText } from "#lib/components/edit/drawer/styles.ts";
   import {
     barButton,
@@ -34,20 +37,44 @@
 
   let { projectId, media, onpick, onclose }: Props = $props();
 
-  let dialog = $state<HTMLElement>();
+  let dialog = $state<HTMLDialogElement>();
   let input = $state<HTMLInputElement>();
   let progress = $state<number | null>(null);
   let message = $state<string | null>(null);
+  let settled = false;
+  let pressedOutside = false;
 
   $effect(() => {
     const el = dialog;
     if (!el) return;
-    el.showPopover();
-    el.querySelector<HTMLElement>("button")?.focus();
-    return () => {
-      if (el.matches(":popover-open")) el.hidePopover();
-    };
+    // Opening and closing move focus, and the editor's focus handlers write state read elsewhere.
+    untrack(() => el.showModal());
+    const release = lockPageScroll();
+    return () =>
+      untrack(() => {
+        release();
+        if (el.open) el.close();
+      });
   });
+
+  // Closing before reporting keeps the browser's own focus restore ahead of the caller's.
+  function settle(then: () => void) {
+    if (settled) return;
+    settled = true;
+    if (dialog?.open) dialog.close();
+    then();
+  }
+
+  function outside(event: MouseEvent): boolean {
+    if (!dialog || event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    );
+  }
 
   const thumb = (item: ApiProjectMedia) =>
     (
@@ -63,7 +90,7 @@
       message = "This media has no file a figure can show.";
       return;
     }
-    onpick(figure);
+    settle(() => onpick(figure));
   }
 
   async function upload(file: File) {
@@ -85,18 +112,26 @@
       return;
     }
     void refreshAll();
+    if (settled) {
+      editing.report({
+        kind: "saved",
+        message: "Uploaded, ready in the media picker",
+      });
+      return;
+    }
     choose(result.value);
   }
 </script>
 
-<div
+<dialog
   bind:this={dialog}
-  popover="manual"
-  role="dialog"
   aria-label="Insert image or video"
-  tabindex="-1"
-  onkeydown={(event) => event.key === "Escape" && onclose()}
-  onpointerdown={(event) => event.target === dialog && onclose()}
+  onclose={() => settle(onclose)}
+  onpointerdown={(event) => (pressedOutside = outside(event))}
+  onclick={(event) => {
+    if (pressedOutside && outside(event)) settle(onclose);
+    pressedOutside = false;
+  }}
   class={cx(
     panelSurface,
     "media-picker",
@@ -108,8 +143,8 @@
       h: "fit-content",
       maxH: "min(36rem, calc(100dvh - 24px))",
       overflowY: "auto",
+      overscrollBehavior: "contain",
       p: "16px",
-      display: "flex",
       flexDirection: "column",
       gap: "12px",
     }),
@@ -122,7 +157,7 @@
     <button
       type="button"
       aria-label="Close"
-      onclick={onclose}
+      onclick={() => settle(onclose)}
       class={cx(focusRing, barButton)}
     >
       <IconX aria-hidden="true" class={css({ w: "16px", h: "16px" })} />
@@ -268,10 +303,34 @@
       if (file) void upload(file);
     }}
   />
-</div>
+</dialog>
 
 <style>
-  .media-picker::backdrop {
+  dialog.media-picker[open] {
+    display: flex;
+    animation: picker-in var(--durations-base) var(--easings-standard);
+  }
+  dialog.media-picker::backdrop {
     background: rgba(9, 9, 11, 0.5);
+  }
+  dialog.media-picker[open]::backdrop {
+    animation: picker-fade var(--durations-base) var(--easings-standard);
+  }
+  @keyframes picker-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes picker-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.media-picker[open],
+    dialog.media-picker[open]::backdrop {
+      animation: none;
+    }
   }
 </style>

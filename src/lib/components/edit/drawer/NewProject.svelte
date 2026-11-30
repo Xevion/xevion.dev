@@ -20,6 +20,9 @@
   let githubRepo = $state("");
   let errors = $state<Record<string, string>>({});
   let creating = $state(false);
+  const uid = $props.id();
+
+  const field = css({ display: "flex", flexDirection: "column", gap: "8px" });
 
   const valid = $derived(name.trim() !== "" && shortDescription.trim() !== "");
 
@@ -73,44 +76,59 @@
     {#if errors.form}
       <p role="alert" class={errorText}>{errors.form}</p>
     {/if}
-    <label class={fieldLabel}>
-      Name
-      <input
-        bind:value={name}
-        placeholder="Project name"
-        autocomplete="off"
-        aria-invalid={errors.name ? true : undefined}
-        class={textInput}
-      />
-      {#if errors.name}<span class={errorText}>{errors.name}</span>{/if}
-    </label>
-    <label class={fieldLabel}>
-      Description
-      <textarea
-        bind:value={shortDescription}
-        rows="3"
-        placeholder="One-line description"
-        aria-invalid={errors.shortDescription ? true : undefined}
-        class={cx(textInput, textArea)}
-      ></textarea>
+    <div class={field}>
+      <label class={fieldLabel}>
+        Name
+        <input
+          bind:value={name}
+          placeholder="Project name"
+          autocomplete="off"
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={errors.name ? `${uid}-name` : undefined}
+          class={textInput}
+        />
+      </label>
+      {#if errors.name}<span id="{uid}-name" class={errorText}
+          >{errors.name}</span
+        >{/if}
+    </div>
+    <div class={field}>
+      <label class={fieldLabel}>
+        Description
+        <textarea
+          bind:value={shortDescription}
+          rows="3"
+          placeholder="One-line description"
+          aria-invalid={errors.shortDescription ? true : undefined}
+          aria-describedby={errors.shortDescription
+            ? `${uid}-description`
+            : undefined}
+          class={cx(textInput, textArea)}
+        ></textarea>
+      </label>
       {#if errors.shortDescription}
-        <span class={errorText}>{errors.shortDescription}</span>
+        <span id="{uid}-description" class={errorText}
+          >{errors.shortDescription}</span
+        >
       {/if}
-    </label>
-    <label class={fieldLabel}>
-      Repository
-      <input
-        bind:value={githubRepo}
-        placeholder="owner/repo"
-        autocomplete="off"
-        spellcheck="false"
-        aria-invalid={errors.githubRepo ? true : undefined}
-        class={cx(textInput, monoText)}
-      />
+    </div>
+    <div class={field}>
+      <label class={fieldLabel}>
+        Repository
+        <input
+          bind:value={githubRepo}
+          placeholder="owner/repo"
+          autocomplete="off"
+          spellcheck="false"
+          aria-invalid={errors.githubRepo ? true : undefined}
+          aria-describedby={errors.githubRepo ? `${uid}-repo` : undefined}
+          class={cx(textInput, monoText)}
+        />
+      </label>
       {#if errors.githubRepo}
-        <span class={errorText}>{errors.githubRepo}</span>
+        <span id="{uid}-repo" class={errorText}>{errors.githubRepo}</span>
       {/if}
-    </label>
+    </div>
     <div
       class={css({
         display: "flex",

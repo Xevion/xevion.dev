@@ -19,7 +19,9 @@
     label: string;
     placement?: Placement;
     gap?: number;
-    onclose?: () => void;
+    /** Changes whenever a virtual anchor may have moved without scrolling or resizing. */
+    revision?: number;
+    onclose?: (reason: "escape" | "outside") => void;
     class?: string;
     children: Snippet;
   }
@@ -29,12 +31,14 @@
     label,
     placement = "bottom-start",
     gap = 8,
+    revision,
     onclose,
     class: className,
     children,
   }: Props = $props();
 
   let panel = $state<HTMLElement>();
+  let reposition: (() => void) | undefined;
 
   $effect(() => {
     const floating = panel;
@@ -65,13 +69,18 @@
         floating.style.top = `${y}px`;
       });
     };
-    const stop = autoUpdate(reference, floating, place, {
-      animationFrame: !(reference instanceof Element),
-    });
+    reposition = place;
+    const stop = autoUpdate(reference, floating, place);
     return () => {
+      reposition = undefined;
       stop();
       if (floating.matches(":popover-open")) floating.hidePopover();
     };
+  });
+
+  $effect(() => {
+    void revision;
+    reposition?.();
   });
 
   $effect(() => {
@@ -81,12 +90,12 @@
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (panel?.contains(target) || ref?.contains(target)) return;
-      close();
+      close("outside");
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      close();
+      close("escape");
     };
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey, true);

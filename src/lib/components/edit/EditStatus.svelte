@@ -1,16 +1,25 @@
 <script lang="ts">
-  import { css } from "#styled-system/css";
+  import { page } from "$app/state";
+  import { css, cx } from "#styled-system/css";
   import { editing } from "#lib/stores/editing.svelte.ts";
   import IconLoader from "~icons/lucide/loader-circle";
   import IconCheck from "~icons/lucide/check";
   import IconError from "~icons/lucide/circle-x";
 
+  interface Props {
+    /** The drawer's own line is always shown; the header's goes quiet while a drawer covers it. */
+    variant?: "header" | "drawer";
+  }
+
+  let { variant = "header" }: Props = $props();
+
   const status = $derived(editing.status);
+  const live = $derived(variant === "drawer" || !page.state.drawer);
 </script>
 
 <span
-  role="status"
-  aria-live="polite"
+  role={live ? "status" : undefined}
+  aria-live={live ? "polite" : undefined}
   class={css({
     display: "inline-flex",
     alignItems: "center",
@@ -58,13 +67,10 @@
       />
     {/if}
     <span
-      class={css({
-        srOnly: true,
-        md: { srOnly: false },
-        maxW: "240px",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-      })}
+      class={cx(
+        css({ maxW: "240px", overflow: "hidden", textOverflow: "ellipsis" }),
+        variant === "header" && css({ srOnly: true, md: { srOnly: false } }),
+      )}
     >
       {status.message}
     </span>

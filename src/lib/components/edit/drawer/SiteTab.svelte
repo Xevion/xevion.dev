@@ -40,6 +40,7 @@
   let message = $state<string | null>(null);
   let fileInput = $state<HTMLInputElement>();
   let open = $state<string | null>(null);
+  const uid = $props.id();
 
   function adopt(settings: ApiSiteSettings) {
     loaded = settings;
@@ -130,17 +131,21 @@
       <p role="alert" class={errorText}>{errors.form}</p>
     {/if}
 
-    <label class={fieldLabel}>
-      Site title
-      <input
-        bind:value={siteTitle}
-        autocomplete="off"
-        aria-invalid={errors.siteTitle ? true : undefined}
-        class={textInput}
-      />
-      {#if errors.siteTitle}<span class={errorText}>{errors.siteTitle}</span
+    <div class={css({ display: "flex", flexDirection: "column", gap: "8px" })}>
+      <label class={fieldLabel}>
+        Site title
+        <input
+          bind:value={siteTitle}
+          autocomplete="off"
+          aria-invalid={errors.siteTitle ? true : undefined}
+          aria-describedby={errors.siteTitle ? `${uid}-title` : undefined}
+          class={textInput}
+        />
+      </label>
+      {#if errors.siteTitle}<span id="{uid}-title" class={errorText}
+          >{errors.siteTitle}</span
         >{/if}
-    </label>
+    </div>
 
     <div
       class={css({ display: "flex", flexDirection: "column", gap: "8px" })}
@@ -167,6 +172,7 @@
       <button
         type="button"
         disabled={uploading}
+        aria-describedby={errors.resume ? `${uid}-resume` : undefined}
         onclick={() => fileInput?.click()}
         class={cx(focusRing, outlineButton, css({ alignSelf: "flex-start" }))}
       >
@@ -182,7 +188,9 @@
           e.currentTarget.value = "";
         }}
       />
-      {#if errors.resume}<span class={errorText}>{errors.resume}</span>{/if}
+      {#if errors.resume}<span id="{uid}-resume" class={errorText}
+          >{errors.resume}</span
+        >{/if}
     </div>
 
     <div
@@ -388,13 +396,11 @@
       >
         {saving ? "Saving" : "Save"}
       </button>
-      {#if message && !dirty}
-        <span
-          role="status"
-          class={css({ textStyle: "type.small", color: "text.secondary" })}
-          >{message}</span
-        >
-      {/if}
+      <span
+        role="status"
+        class={css({ textStyle: "type.small", color: "text.secondary" })}
+        >{#if message && !dirty}{message}{/if}</span
+      >
     </div>
   </form>
 {/if}

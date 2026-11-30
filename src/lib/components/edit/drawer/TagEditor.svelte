@@ -59,6 +59,7 @@
   }
 
   let { tag, ondone }: Props = $props();
+  const uid = $props.id();
 
   // svelte-ignore state_referenced_locally
   let name = $state(tag?.name ?? "");
@@ -179,30 +180,38 @@
     <p role="alert" class={errorText}>{errors.form}</p>
   {/if}
 
-  <label class={fieldLabel}>
-    Name
-    <input
-      bind:value={name}
-      placeholder="TypeScript"
-      autocomplete="off"
-      aria-invalid={errors.name ? true : undefined}
-      class={textInput}
-    />
-    {#if errors.name}<span class={errorText}>{errors.name}</span>{/if}
-  </label>
+  <div class={css({ display: "flex", flexDirection: "column", gap: "8px" })}>
+    <label class={fieldLabel}>
+      Name
+      <input
+        bind:value={name}
+        placeholder="TypeScript"
+        autocomplete="off"
+        aria-invalid={errors.name ? true : undefined}
+        aria-describedby={errors.name ? `${uid}-name` : undefined}
+        class={textInput}
+      />
+    </label>
+    {#if errors.name}<span id="{uid}-name" class={errorText}>{errors.name}</span
+      >{/if}
+  </div>
 
-  <label class={fieldLabel}>
-    Slug
-    <input
-      bind:value={slug}
-      placeholder={tag ? "Keep current" : "Generated from the name"}
-      autocomplete="off"
-      spellcheck="false"
-      aria-invalid={errors.slug ? true : undefined}
-      class={cx(textInput, monoText)}
-    />
-    {#if errors.slug}<span class={errorText}>{errors.slug}</span>{/if}
-  </label>
+  <div class={css({ display: "flex", flexDirection: "column", gap: "8px" })}>
+    <label class={fieldLabel}>
+      Slug
+      <input
+        bind:value={slug}
+        placeholder={tag ? "Keep current" : "Generated from the name"}
+        autocomplete="off"
+        spellcheck="false"
+        aria-invalid={errors.slug ? true : undefined}
+        aria-describedby={errors.slug ? `${uid}-slug` : undefined}
+        class={cx(textInput, monoText)}
+      />
+    </label>
+    {#if errors.slug}<span id="{uid}-slug" class={errorText}>{errors.slug}</span
+      >{/if}
+  </div>
 
   <TagIconPicker bind:icon />
 
@@ -240,9 +249,12 @@
       autocomplete="off"
       spellcheck="false"
       aria-invalid={errors.color ? true : undefined}
+      aria-describedby={errors.color ? `${uid}-color` : undefined}
       class={cx(textInput, monoText, css({ maxW: "160px" }))}
     />
-    {#if errors.color}<span class={errorText}>{errors.color}</span>{/if}
+    {#if errors.color}<span id="{uid}-color" class={errorText}
+        >{errors.color}</span
+      >{/if}
   </div>
 
   <div

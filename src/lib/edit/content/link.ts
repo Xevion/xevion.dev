@@ -1,5 +1,4 @@
-/** Mirrors the write-path rule in `validate.ts`: only these schemes survive a save. */
-export const LINK_SCHEME = /^(https?:\/\/|mailto:)/i;
+import { isAllowedLinkUri } from "#lib/tiptap/extensions.ts";
 
 export type LinkInput =
   | { kind: "remove" }
@@ -12,6 +11,6 @@ export function resolveLinkInput(input: string, current: string): LinkInput {
   const href = input.trim();
   if (href === "") return { kind: "remove" };
   if (href === current) return { kind: "keep" };
-  if (!LINK_SCHEME.test(href)) return { kind: "invalid" };
+  if (!isAllowedLinkUri(href)) return { kind: "invalid" };
   return { kind: "set", href };
 }

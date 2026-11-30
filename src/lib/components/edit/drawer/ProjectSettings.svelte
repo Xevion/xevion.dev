@@ -442,12 +442,14 @@
           />
         </div>
       </div>
-      {#if errors.accentColor}
-        <span class={errorText}>{errors.accentColor}</span>
-      {/if}
     </div>
 
-    <div class={group} role="group" aria-labelledby="ps-tags">
+    <div
+      class={group}
+      role="group"
+      aria-labelledby="ps-tags"
+      aria-describedby={errors.tagIds ? "ps-tags-error" : undefined}
+    >
       <span id="ps-tags" class={sectionLabel}>Tags</span>
       {#if project.tags.length > 0}
         <ul
@@ -493,11 +495,16 @@
         oncreate={createTag}
       />
       {#if errors.tagIds}
-        <span class={errorText}>{errors.tagIds}</span>
+        <span id="ps-tags-error" class={errorText}>{errors.tagIds}</span>
       {/if}
     </div>
 
-    <div class={group} role="group" aria-labelledby="ps-related">
+    <div
+      class={group}
+      role="group"
+      aria-labelledby="ps-related"
+      aria-describedby={errors.relatedIds ? "ps-related-error" : undefined}
+    >
       <span id="ps-related" class={sectionLabel}>Related</span>
       {#if project.related.length > 0}
         <ul
@@ -559,7 +566,7 @@
           void (await save((p) => ({ relatedIds: withId(p.related, id) })))}
       />
       {#if errors.relatedIds}
-        <span class={errorText}>{errors.relatedIds}</span>
+        <span id="ps-related-error" class={errorText}>{errors.relatedIds}</span>
       {/if}
     </div>
 

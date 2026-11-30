@@ -74,7 +74,7 @@
   let hoveredPos = -1;
   let destroyed = false;
   let stopViewport: (() => void) | undefined;
-  let unmountGutter: (() => void) | undefined;
+  const gutters: (() => void)[] = [];
   let detachDraft: (() => void) | undefined;
 
   const proseClass = cx("project-detail", prose());
@@ -89,6 +89,10 @@
     baselineDoc = doc;
     baseline = bodySignature(doc);
     syncDirty();
+  }
+
+  function unmountGutters() {
+    for (const stop of gutters.splice(0)) stop();
   }
 
   function topLevelPosOf(instance: Editor, node: unknown): number {
@@ -151,7 +155,7 @@
                 },
               },
             });
-            unmountGutter = () => void unmount(app);
+            gutters.push(() => void unmount(app));
             return element;
           },
           computePositionConfig: {
@@ -177,6 +181,7 @@
 
     if (invalid) {
       instance.destroy();
+      unmountGutters();
       failure =
         "This body uses content the editor can't open. Edit it with the CLI instead.";
       status = "failed";
@@ -234,7 +239,7 @@
       stopViewport?.();
       view?.destroy();
       editor?.destroy();
-      unmountGutter?.();
+      unmountGutters();
     };
   });
 
@@ -355,7 +360,10 @@
       projectId={project.id}
       media={project.media}
       onpick={pick}
-      onclose={() => (picker = null)}
+      onclose={() => {
+        picker = null;
+        editor?.commands.focus();
+      }}
     />
   {/if}
 {/if}

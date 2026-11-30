@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+  import { onDestroy } from "svelte";
   import { css, cx } from "#styled-system/css";
   import { focusRing } from "#lib/components/home/styles.ts";
 
@@ -12,19 +13,45 @@
 
   let { label, options, value, onchange }: Props = $props();
 
+  const SETTLE_MS = 500;
+
   let shown = $state<T | null>(null);
   const current = $derived(shown ?? value);
 
+  let pending: T | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
   $effect(() => {
     void value;
-    shown = null;
+    if (pending === null) shown = null;
   });
 
-  async function pick(next: T) {
-    if (next === current) return;
-    shown = next;
+  async function flush() {
+    clearTimeout(timer);
+    if (pending === null) return;
+    const next = pending;
+    pending = null;
     const result = await onchange(next);
     if (result === false) shown = null;
+  }
+
+  onDestroy(() => void flush());
+
+  // Arrowing selects without sending: the request goes once the choice settles or focus leaves.
+  function pick(next: T, immediate: boolean) {
+    if (next === current) {
+      if (immediate) void flush();
+      return;
+    }
+    shown = next;
+    clearTimeout(timer);
+    if (next === value) {
+      pending = null;
+      return;
+    }
+    pending = next;
+    if (immediate) void flush();
+    else timer = setTimeout(() => void flush(), SETTLE_MS);
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -38,10 +65,15 @@
     if (step === 0) return;
     event.preventDefault();
     const next = options[(at + step + options.length) % options.length]!;
-    void pick(next.value);
+    pick(next.value, false);
     (event.currentTarget as HTMLElement)
       .querySelector<HTMLElement>(`[data-value="${next.value}"]`)
       ?.focus();
+  }
+
+  function onfocusout(event: FocusEvent & { currentTarget: HTMLElement }) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+      void flush();
   }
 </script>
 
@@ -50,6 +82,7 @@
   aria-label={label}
   tabindex="-1"
   {onkeydown}
+  {onfocusout}
   style:grid-template-columns="repeat({options.length}, minmax(0, 1fr))"
   class={css({
     display: "grid",
@@ -68,7 +101,7 @@
       aria-checked={on}
       tabindex={on ? 0 : -1}
       data-value={option.value}
-      onclick={() => void pick(option.value)}
+      onclick={() => pick(option.value, true)}
       class={cx(
         focusRing,
         css({

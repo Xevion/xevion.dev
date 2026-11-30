@@ -5,7 +5,10 @@
   import { codeLanguages } from "#lib/tiptap/languages.ts";
   import { codeTokens } from "#lib/tiptap/code-tokens.ts";
   import { resolveLinkInput } from "#lib/edit/content/link.ts";
-  import type { EditorState } from "#lib/edit/content/editor-state.svelte.ts";
+  import type {
+    EditorState,
+    MarkPanel,
+  } from "#lib/edit/content/editor-state.svelte.ts";
   import { focusRing } from "#lib/components/home/styles.ts";
   import { textInput } from "#lib/components/edit/drawer/styles.ts";
   import Panel from "#lib/components/edit/content/Panel.svelte";
@@ -22,8 +25,6 @@
   import IconLink from "~icons/lucide/link";
   import IconGloss from "~icons/lucide/message-square-text";
   import IconUnlink from "~icons/lucide/unlink";
-
-  export type MarkPanel = "link" | "gloss";
 
   interface Props {
     view: EditorState;
@@ -230,6 +231,7 @@
     label="Text formatting"
     placement="top"
     gap={10}
+    revision={view.revision}
     onclose={panel ? close : undefined}
     class={css({ display: "flex", flexDirection: "column", gap: "4px" })}
   >

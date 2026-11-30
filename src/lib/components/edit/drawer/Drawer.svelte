@@ -4,6 +4,7 @@
   import { lockPageScroll } from "#lib/scroll-lock.ts";
   import { css, cx } from "#styled-system/css";
   import { portal } from "#lib/actions/portal.ts";
+  import EditStatus from "#lib/components/edit/EditStatus.svelte";
   import { focusRing, ghostIconButton } from "#lib/components/home/styles.ts";
   import { takeOpener } from "#lib/edit/drawer.ts";
   import { DURATION_BASE, motionMs } from "#lib/motion.ts";
@@ -251,14 +252,17 @@
           {label}
         </h2>
       {/if}
-      <button
-        type="button"
-        aria-label="Close"
-        onclick={onclose}
-        class={cx(focusRing, ghostIconButton)}
-      >
-        <IconX aria-hidden="true" class={css({ w: "20px", h: "20px" })} />
-      </button>
+      <div class={css({ display: "flex", alignItems: "center", gap: "4px" })}>
+        <EditStatus variant="drawer" />
+        <button
+          type="button"
+          aria-label="Close"
+          onclick={onclose}
+          class={cx(focusRing, ghostIconButton)}
+        >
+          <IconX aria-hidden="true" class={css({ w: "20px", h: "20px" })} />
+        </button>
+      </div>
     </div>
 
     {#if nav}

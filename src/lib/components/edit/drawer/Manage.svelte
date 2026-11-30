@@ -38,6 +38,8 @@
   });
   const index = $derived(MANAGE_TABS.findIndex((t) => t.id === tab));
 
+  const STRIP_EDGE = 8;
+
   let tabEls = $state<Record<string, HTMLElement>>({});
   let strip = $state<HTMLElement>();
   let mark = $state({ x: 0, w: 0 });
@@ -56,10 +58,20 @@
     const el = tabEls[tab];
     if (!el) return;
     mark = { x: el.offsetLeft, w: el.offsetWidth };
-    strip?.scrollTo({
-      left: el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2,
-      behavior: settled ? "smooth" : "instant",
-    });
+    if (strip) {
+      const start = el.offsetLeft - STRIP_EDGE;
+      const end = el.offsetLeft + el.offsetWidth + STRIP_EDGE;
+      const left =
+        start < strip.scrollLeft
+          ? start
+          : end > strip.scrollLeft + strip.clientWidth
+            ? end - strip.clientWidth
+            : strip.scrollLeft;
+      strip.scrollTo({
+        left: Math.max(0, left),
+        behavior: settled ? "smooth" : "instant",
+      });
+    }
     const frame = requestAnimationFrame(() => (settled = true));
     return () => cancelAnimationFrame(frame);
   });
@@ -120,14 +132,14 @@
       class={css({
         position: "relative",
         display: "flex",
-        gap: "2px",
-        px: "10px",
+        gap: "0",
+        px: "8px",
         overflowX: "auto",
         scrollbarWidth: "none",
         flexShrink: "0",
         borderBottomWidth: "1px",
         borderColor: "border.hairline",
-        md: { px: "18px" },
+        md: { gap: "2px", px: "18px" },
       })}
     >
       {#each MANAGE_TABS as item (item.id)}
@@ -148,7 +160,7 @@
               alignItems: "center",
               gap: "6px",
               h: "48px",
-              px: "10px",
+              px: "6px",
               flexShrink: "0",
               color: "text.secondary",
               fontFamily: "schibsted",
@@ -159,6 +171,7 @@
               transition: "color {durations.fast} {easings.standard}",
               _hover: { color: "text.primary" },
               _motionReduce: { transition: "none" },
+              md: { px: "10px" },
             }),
             on && css({ color: "text.primary", fontWeight: "600" }),
           )}
