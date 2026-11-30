@@ -87,7 +87,7 @@
   function rebase(doc: BodyDoc) {
     if (!editor) return;
     baselineDoc = doc;
-    baseline = bodySignature(editor.getJSON());
+    baseline = bodySignature(doc);
     syncDirty();
   }
 
@@ -127,6 +127,15 @@
             const element = document.createElement("div");
             element.style.visibility = "hidden";
             element.style.pointerEvents = "none";
+            element.addEventListener("mouseleave", (event) => {
+              const next = event.relatedTarget;
+              if (blockMenu || element.dataset.dragging === "true") return;
+              if (next instanceof Node && instance.view.dom.contains(next))
+                return;
+              instance.view.dispatch(
+                instance.state.tr.setMeta("hideDragHandle", true),
+              );
+            });
             const app = mount(BlockGutter, {
               target: element,
               props: {
@@ -352,15 +361,35 @@
 {/if}
 
 <style>
+  /* The block controls hide when the pointer leaves the editor element, so the
+     margin band they sit in is padding, cancelled by an equal negative margin. */
   :global(.project-detail.ProseMirror) {
+    --band: 0px;
+    margin-left: calc(-1 * var(--band));
+    padding-left: var(--band);
     outline: none;
   }
-  :global(.project-detail.ProseMirror:has(> p.is-empty:only-child)) {
-    outline: 1.5px dashed var(--colors-zinc-400);
-    outline-offset: 8px;
-    border-radius: 4px;
+  @media (min-width: 768px) and (not (pointer: coarse)) {
+    :global(.project-detail.ProseMirror) {
+      --band: 48px;
+    }
   }
-  :global(.dark .project-detail.ProseMirror:has(> p.is-empty:only-child)) {
+  @media (min-width: 1024px) and (not (pointer: coarse)) {
+    :global(.project-detail.ProseMirror) {
+      --band: 56px;
+    }
+  }
+  :global(.project-detail.ProseMirror:has(> p.is-empty:only-child)::after) {
+    content: "";
+    position: absolute;
+    inset: -8px -8px -8px calc(var(--band) - 8px);
+    outline: 1.5px dashed var(--colors-zinc-400);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  :global(
+    .dark .project-detail.ProseMirror:has(> p.is-empty:only-child)::after
+  ) {
     outline-color: var(--colors-zinc-600);
   }
   :global(.project-detail p.is-empty::before) {
