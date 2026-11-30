@@ -1,5 +1,4 @@
 import { type } from "arktype";
-import { env } from "cloudflare:workers";
 import { apiError, ok } from "#lib/server/api.ts";
 import { startDeviceAuth } from "#lib/server/device-auth.ts";
 import type { RequestHandler } from "./$types";
@@ -24,7 +23,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   return ok({
     id: started.id,
     userCode: started.userCode,
-    verificationUrl: `${env.SITE_ORIGIN}/authorize/${started.id}`,
+    verificationUrl: `/authorize/${started.id}`,
     expiresAt: started.expiresAt.toISOString(),
     interval: started.interval,
   });

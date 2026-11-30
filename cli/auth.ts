@@ -39,6 +39,11 @@ function sleep(ms: number): Promise<void> {
 
 /** Open a URL with the platform opener; resolves once the opener is launched or has failed. */
 function openBrowser(url: string): Promise<void> {
+  if (!/^https?:\/\//i.test(url)) {
+    return Promise.reject(
+      new Error(`refusing to open a non-http(s) URL: ${url}`),
+    );
+  }
   const [cmd, args]: [string, string[]] =
     process.platform === "darwin"
       ? ["open", [url]]
@@ -179,21 +184,41 @@ async function login(
   }
 }
 
-async function logout(ctx: Context): Promise<void> {
+async function logout(flags: { local?: boolean }, ctx: Context): Promise<void> {
   const config = loadConfig(ctx);
   const { name, entry } = config.resolve(ctx.api);
-  // Best-effort server-side revoke; the local token is cleared regardless.
-  try {
-    await new ApiClient(entry.url, entry.token).post("/api/logout");
-  } catch {
-    // ignored
+  let revoked = false;
+  if (!flags.local) {
+    try {
+      await new ApiClient(entry.url, entry.token).post("/api/logout");
+      revoked = true;
+    } catch (e) {
+      // A 401 means the server already rejects this token, so there is nothing left to revoke.
+      if (e instanceof CliError && e.kind === "unauthorized") {
+        revoked = true;
+      } else {
+        const reason = e instanceof Error ? e.message : String(e);
+        throw new CliError(
+          "http",
+          `could not revoke the token for target '${name}' (${reason}); it was kept`,
+          {
+            code: "xevion::cli::logout",
+            help: "retry, or pass --local to clear it without revoking",
+          },
+        );
+      }
+    }
   }
   config.clearToken(name);
   config.save();
   if (ctx.json) {
-    output.printJson({ target: name, authenticated: false });
-  } else {
+    output.printJson({ target: name, authenticated: false, revoked });
+  } else if (revoked) {
     output.success(`Logged out of target '${name}'`);
+  } else {
+    output.success(
+      `Cleared the local token for target '${name}' (not revoked on the server)`,
+    );
   }
 }
 
@@ -369,8 +394,16 @@ export const authCommands: CommandNode[] = [
   },
   {
     name: "logout",
-    description: "Revoke and clear the saved token for the selected target",
-    run: (_p, ctx) => logout(ctx),
+    description:
+      "Revoke and clear the saved token for the selected target (the token is kept if revoking fails)",
+    flags: {
+      local: {
+        type: Boolean,
+        description:
+          "Clear the local token without revoking it on the server (use when the server is unreachable)",
+      },
+    },
+    run: ({ flags }, ctx) => logout(flags, ctx),
   },
   {
     name: "session",

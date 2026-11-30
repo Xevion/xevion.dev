@@ -45,6 +45,13 @@ const GLOBAL_FLAGS = {
 } satisfies Flags;
 
 const GLOBAL_VALUE_FLAGS = new Set(["--api", "--config"]);
+const GLOBAL_BOOLEAN_FLAGS = new Set(["--json"]);
+
+function isGlobalFlag(token: string): boolean {
+  if (GLOBAL_BOOLEAN_FLAGS.has(token)) return true;
+  const eq = token.indexOf("=");
+  return eq > 0 && GLOBAL_VALUE_FLAGS.has(token.slice(0, eq));
+}
 
 function isHelp(token: string): boolean {
   return token === "--help" || token === "-h";
@@ -84,23 +91,35 @@ class UsageExit extends Error {
 
 /**
  * Walk the leading words of argv down the command tree, skipping the global
- * value flags, and stop at the first flag. Returns the matched node path and
- * the argv with the matched command words removed.
+ * flags in any position, and stop at the first other flag. Returns the matched
+ * node path, the argv with the matched command words removed, and whether any
+ * token besides global flags remains in it.
  */
-function resolve(
+export function resolve(
   root: CommandNode,
   argv: string[],
-): { node: CommandNode; path: string[]; rest: string[]; stray?: string } {
+): {
+  node: CommandNode;
+  path: string[];
+  rest: string[];
+  stray?: string;
+  extra: boolean;
+} {
   const rest: string[] = [];
   const path: string[] = [];
   let node = root;
   let stray: string | undefined;
   let descending = true;
+  let extra = false;
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
     if (descending && GLOBAL_VALUE_FLAGS.has(token)) {
       rest.push(token, argv[i + 1] ?? "");
       i++;
+      continue;
+    }
+    if (descending && isGlobalFlag(token)) {
+      rest.push(token);
       continue;
     }
     if (descending && !token.startsWith("-")) {
@@ -115,9 +134,10 @@ function resolve(
     } else if (token.startsWith("-")) {
       descending = false;
     }
+    extra = true;
     rest.push(token);
   }
-  return { node, path, rest, stray };
+  return { node, path, rest, stray, extra };
 }
 
 /** Parse and run one invocation. Help and usage failures surface as UsageExit. */
@@ -129,8 +149,7 @@ export async function dispatch(
     throw new UsageExit(0, `xevion ${VERSION}`, true);
   }
 
-  const { node, path, rest, stray } = resolve(root, argv);
-  const bare = rest.filter((t) => !GLOBAL_VALUE_FLAGS.has(t));
+  const { node, path, rest, stray, extra } = resolve(root, argv);
   const wantsHelp = rest.some(isHelp);
 
   if (stray !== undefined && !wantsHelp) {
@@ -141,7 +160,7 @@ export async function dispatch(
     );
   }
   if (node.children && (wantsHelp || !node.run)) {
-    const missing = !wantsHelp && bare.length === 0;
+    const missing = !wantsHelp && !extra;
     throw new UsageExit(missing ? 2 : 0, groupHelp(path, node), !missing);
   }
   if (!node.run) {
