@@ -7,6 +7,7 @@
     unsavedDot,
     unsavedLabel,
   } from "#lib/components/edit/styles.ts";
+  import { chrome } from "#lib/edit/content/chrome.svelte.ts";
   import { openDrawer } from "#lib/edit/drawer.ts";
   import { projectDraft } from "#lib/edit/project-draft.svelte.ts";
   import { navigationGuard } from "#lib/edit/project-write.ts";
@@ -42,12 +43,16 @@
         return projectDraft.saving;
       },
       save: () => latest && void projectDraft.save(latest),
-      discard: () => projectDraft.reset(),
+      discard: () => projectDraft.discard(),
     };
     return () => {
       editing.bar = null;
       projectDraft.reset();
     };
+  });
+
+  $effect(() => () => {
+    chrome.bottomBar = 0;
   });
 
   beforeNavigate(({ cancel, type, shallow }) => {
@@ -65,10 +70,12 @@
 
 <div
   aria-hidden="true"
-  class={css({ h: "84px", md: { display: "none" } })}
+  style:height="{84 + chrome.toolbar}px"
+  class={css({ md: { display: "none" } })}
 ></div>
 
 <div
+  bind:offsetHeight={chrome.bottomBar}
   class={css({
     position: "fixed",
     left: "0",

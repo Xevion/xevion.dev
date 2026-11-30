@@ -41,14 +41,19 @@
       : null,
   );
   const hasToc = $derived(data.toc.length > 1);
-  const hasBody = $derived(!!data.html || project.media.length > 0);
-
   const edit = lazyModule(
     () => import("#lib/components/edit/project.ts"),
     () => data.user !== null,
   );
   // Non-null only while the owner has editing on and its code has arrived.
   const tools = $derived(data.user && editing.on ? edit.current : null);
+  // The body editor is the one heavy part (TipTap), so it loads only once editing is on.
+  const bodyEdit = lazyModule(
+    () => import("#lib/components/edit/body.ts"),
+    () => data.user !== null && editing.on,
+  );
+  const bodyTools = $derived(tools ? bodyEdit.current : null);
+  const hasBody = $derived(!!data.html || project.media.length > 0 || !!tools);
 
   // Single scroll-spy drives the active heading for both the desktop rail and
   // the mobile sheet (see toc-spy.svelte.ts).
@@ -176,7 +181,12 @@
         {/if}
 
         <div class={css({ minW: "0" })}>
-          {#if data.html}
+          {#if bodyTools}
+            {@const ProjectBodyEditor = bodyTools.ProjectBodyEditor}
+            {#key project.id}
+              <ProjectBodyEditor {project} html={data.html} />
+            {/key}
+          {:else if data.html}
             <div {@attach detailsMotion} class={cx("project-detail", prose())}>
               <!-- eslint-disable-next-line svelte/no-at-html-tags -- server-rendered, sanitized TipTap output -->
               {@html data.html}

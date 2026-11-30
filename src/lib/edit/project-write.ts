@@ -1,7 +1,12 @@
 import { goto, refreshAll } from "$app/navigation";
 import { page } from "$app/state";
 import type { Result } from "neverthrow";
-import { updateAdminProject } from "#lib/api.ts";
+import { putProjectContent, updateAdminProject } from "#lib/api.ts";
+import {
+  contentEtag,
+  isPreconditionFailed,
+  type BodyDoc,
+} from "#lib/edit/content/body.ts";
 import type { ApiAdminProject, ApiProjectDetail } from "#lib/bindings/index.ts";
 import type { ApiError } from "#lib/errors.ts";
 import { projectUpdate, type ProjectEdits } from "#lib/edit/payload.ts";
@@ -40,6 +45,25 @@ export function writeProject(
     } else {
       await refreshAll();
     }
+    return result;
+  });
+}
+
+/**
+ * Replaces the project body. It shares the queue with {@link writeProject}, so
+ * the etag is built from the `updatedAt` the preceding write left behind. A
+ * rejected etag also reloads the page data, so a deliberate retry carries the
+ * current one.
+ */
+export function writeContent(doc: BodyDoc): Promise<Result<BodyDoc, ApiError>> {
+  return queue.run(async () => {
+    const current = page.data.project as ApiProjectDetail;
+    const result = await putProjectContent(
+      current.id,
+      doc,
+      contentEtag(current.updatedAt),
+    );
+    if (result.isOk() || isPreconditionFailed(result.error)) await refreshAll();
     return result;
   });
 }

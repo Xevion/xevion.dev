@@ -2,12 +2,7 @@
   import { refreshAll } from "$app/navigation";
   import { getLogger } from "@logtape/logtape";
   import { css, cx } from "#styled-system/css";
-  import {
-    deleteProjectMedia,
-    reorderProjectMedia,
-    uploadProjectMedia,
-  } from "#lib/api.ts";
-  import { blurhashForImage } from "#lib/blurhash-client.ts";
+  import { deleteProjectMedia, reorderProjectMedia } from "#lib/api.ts";
   import type { ApiProjectMedia } from "#lib/bindings/index.ts";
   import {
     dangerButton,
@@ -20,6 +15,11 @@
     outlineButton,
   } from "#lib/components/home/styles.ts";
   import { moveItem } from "#lib/edit/fields.ts";
+  import {
+    MEDIA_ACCEPT,
+    isAcceptedMedia,
+    uploadMedia,
+  } from "#lib/edit/media-upload.ts";
   import IconPlus from "~icons/lucide/plus";
   import IconArrowLeft from "~icons/lucide/arrow-left";
   import IconArrowRight from "~icons/lucide/arrow-right";
@@ -27,17 +27,6 @@
   import IconFilm from "~icons/lucide/film";
 
   const logger = getLogger(["edit", "drawer", "media"]);
-
-  const ACCEPT = [
-    "image/jpeg",
-    "image/png",
-    "image/gif",
-    "image/webp",
-    "image/avif",
-    "video/mp4",
-    "video/webm",
-    "video/quicktime",
-  ];
 
   interface Props {
     projectId: string;
@@ -103,17 +92,9 @@
   async function upload(file: File) {
     const id = crypto.randomUUID();
     uploads = [...uploads, { id, name: file.name, progress: 0 }];
-    const blurhash = file.type.startsWith("image/")
-      ? await blurhashForImage(file)
-      : undefined;
-    const result = await uploadProjectMedia(
-      projectId,
-      file,
-      (progress) => {
-        uploads = uploads.map((u) => (u.id === id ? { ...u, progress } : u));
-      },
-      blurhash,
-    );
+    const result = await uploadMedia(projectId, file, (progress) => {
+      uploads = uploads.map((u) => (u.id === id ? { ...u, progress } : u));
+    });
     if (result.isErr()) {
       logger.warn("Media upload failed", { error: result.error });
       uploads = uploads.map((u) =>
@@ -129,7 +110,7 @@
     message = null;
     const rejected: string[] = [];
     for (const file of files ?? []) {
-      if (ACCEPT.includes(file.type)) void upload(file);
+      if (isAcceptedMedia(file)) void upload(file);
       else rejected.push(file.name);
     }
     if (rejected.length > 0)
@@ -391,7 +372,7 @@
     bind:this={input}
     type="file"
     multiple
-    accept={ACCEPT.join(",")}
+    accept={MEDIA_ACCEPT.join(",")}
     class={css({ display: "none" })}
     onchange={(e) => {
       addFiles(e.currentTarget.files);

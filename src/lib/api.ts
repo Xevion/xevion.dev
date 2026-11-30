@@ -19,6 +19,7 @@ import type {
   UpdateTagData,
 } from "./admin-types";
 import { apiRequest } from "./api-client";
+import type { BodyDoc } from "#lib/edit/content/body.ts";
 import { NETWORK_ERROR, toApiError, type ApiError } from "./errors";
 
 export function getAdminProjects(): ResultAsync<ApiAdminProject[], ApiError> {
@@ -29,6 +30,21 @@ export function getAdminProject(
   id: string,
 ): ResultAsync<ApiProjectDetail, ApiError> {
   return apiRequest<ApiProjectDetail>(`/api/projects/${id}`, "GET");
+}
+
+export function getProjectContent(id: string): ResultAsync<BodyDoc, ApiError> {
+  return apiRequest<BodyDoc>(`/api/projects/${id}/content`, "GET");
+}
+
+/** Replaces the body; `etag` must name the stored body's current version. */
+export function putProjectContent(
+  id: string,
+  doc: BodyDoc,
+  etag: string,
+): ResultAsync<BodyDoc, ApiError> {
+  return apiRequest<BodyDoc>(`/api/projects/${id}/content`, "PUT", doc, {
+    headers: { "if-match": etag },
+  });
 }
 
 export function createAdminProject(

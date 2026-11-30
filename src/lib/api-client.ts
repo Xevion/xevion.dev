@@ -41,6 +41,8 @@ async function toResult<T>(res: Response): Promise<Result<T, ApiError>> {
 export interface RequestOptions {
   /** Set false for calls where a 401 is an expected answer (login). */
   redirectOnUnauthorized?: boolean;
+  /** Extra request headers, such as `If-Match`. */
+  headers?: Record<string, string>;
 }
 
 export function apiRequest<T>(
@@ -56,6 +58,7 @@ export function apiRequest<T>(
       credentials: "same-origin",
       headers: {
         accept: "application/json",
+        ...options.headers,
         ...(body !== undefined && !isForm
           ? { "content-type": "application/json" }
           : {}),
