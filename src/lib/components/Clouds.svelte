@@ -439,9 +439,9 @@
 
     float drawPlus(vec2 uv) {
       float horiz = smoothstep(0.35, 0.4, uv.y) * smoothstep(0.65, 0.6, uv.y) *
-                    smoothstep(0.1, 0.15, uv.x) * smoothstep(0.9, 0.85, uv.x);
+                    smoothstep(0.17, 0.22, uv.x) * smoothstep(0.83, 0.78, uv.x);
       float vert = smoothstep(0.35, 0.4, uv.x) * smoothstep(0.65, 0.6, uv.x) *
-                   smoothstep(0.1, 0.15, uv.y) * smoothstep(0.9, 0.85, uv.y);
+                   smoothstep(0.17, 0.22, uv.y) * smoothstep(0.83, 0.78, uv.y);
       return max(horiz, vert);
     }
 
@@ -449,7 +449,7 @@
       vec2 center = vec2(0.5, 0.5);
       float dist = length(uv - center);
       float outer = smoothstep(0.4, 0.35, dist);
-      float inner = smoothstep(0.2, 0.25, dist);
+      float inner = smoothstep(0.185, 0.235, dist);
       return outer * inner;
     }
 
@@ -463,20 +463,34 @@
       return max(line1, line2) * bounds;
     }
 
+    float glyphAt(int level, vec2 localUV) {
+      if (level == 0) return 0.0; // Empty
+      if (level == 1) return drawDot(localUV);
+      if (level == 2) return drawDash(localUV);
+      if (level == 3) return drawPlus(localUV);
+      if (level == 4) return drawO(localUV);
+      return drawX(localUV);
+    }
+
+    // Half-width of the crossfade around each threshold; thresholds must stay
+    // more than twice this apart so the bands never overlap.
+    const float BLEND = 0.02;
+
     float getGlyph(float brightness, vec2 localUV) {
-      if (brightness < u_thresholds[0]) {
-        return 0.0; // Empty
-      } else if (brightness < u_thresholds[1]) {
-        return drawDot(localUV);
-      } else if (brightness < u_thresholds[2]) {
-        return drawDash(localUV);
-      } else if (brightness < u_thresholds[3]) {
-        return drawPlus(localUV);
-      } else if (brightness < u_thresholds[4]) {
-        return drawO(localUV);
-      } else {
-        return drawX(localUV);
+      // Each threshold contributes a smooth 0 to 1 step, so level rises through
+      // the integers and sits between two when a cell is near a threshold.
+      float level = 0.0;
+      for (int i = 0; i < 5; i++) {
+        level += smoothstep(u_thresholds[i] - BLEND, u_thresholds[i] + BLEND, brightness);
       }
+
+      int lo = int(floor(level));
+      float blend = level - float(lo);
+      float glyph = glyphAt(lo, localUV);
+      if (blend > 0.0) {
+        glyph = mix(glyph, glyphAt(lo + 1, localUV), blend);
+      }
+      return glyph;
     }
 
     void main() {
@@ -835,8 +849,17 @@
       }
     }
 
-    function render() {
-      draw();
+    // The field drifts slowly and glyph changes crossfade, so 30fps looks the
+    // same as the display rate. The slack keeps a 60Hz display from drawing
+    // every third frame when timestamps land just under the interval.
+    const FRAME_INTERVAL_MS = 1000 / 30 - 5;
+    let lastDrawAt = -Infinity;
+
+    function render(now: number = performance.now()) {
+      if (now - lastDrawAt >= FRAME_INTERVAL_MS) {
+        lastDrawAt = now;
+        draw();
+      }
       animationId = requestAnimationFrame(render);
     }
 
