@@ -16,7 +16,6 @@
   import { editing } from "#lib/stores/editing.svelte.ts";
   import { lazyModule } from "#lib/edit/lazy.svelte.ts";
   import Clouds from "#lib/components/Clouds.svelte";
-  import Dots from "#lib/components/Dots.svelte";
   import SiteHeaderActions from "#lib/components/home/SiteHeaderActions.svelte";
   import SiteFooter from "#lib/components/home/SiteFooter.svelte";
   import { css } from "#styled-system/css";
@@ -29,7 +28,7 @@
     minH: "100dvh",
   });
 
-  // Reading scrim: keeps the dot/cloud field off the 1040px reading column and
+  // Reading scrim: keeps the cloud field off the 1040px reading column and
   // lets it show through the side margins, never less than a 32px edge strip.
   // Below `md` the veil is near-solid with a thin falloff at the edges.
   const scrimClass = css({
@@ -54,14 +53,6 @@
   });
 
   let { children, data } = $props();
-
-  // Background is chosen server-side (see +layout.server.ts) and arrives in the
-  // SSR payload, so it's present on the first paint. Captured once, on purpose:
-  // it stays fixed even as `data` changes across navigations.
-  // svelte-ignore state_referenced_locally
-  let backgroundComponent = $state<"clouds" | "dots" | null>(
-    data?.background ?? null,
-  );
 
   const defaultMetadata = {
     title: "Xevion.dev",
@@ -223,12 +214,7 @@
      group holding the WebGL canvas as empty, so the field would blank out on
      every navigation. In the root group it stays visible throughout. -->
 {#if showGlobalBackground}
-  <!-- Randomly chosen background component (Clouds or Dots) -->
-  {#if backgroundComponent === "clouds"}
-    <Clouds />
-  {:else if backgroundComponent === "dots"}
-    <Dots />
-  {/if}
+  <Clouds />
 
   <!-- Reading scrim sits above the background canvas, behind page content. -->
   <div class={scrimClass} aria-hidden="true"></div>
