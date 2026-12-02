@@ -186,10 +186,8 @@
   // Vertex shader - simple fullscreen quad
   const vertexShaderSource = `#version 300 es
     in vec2 a_position;
-    out vec2 v_uv;
 
     void main() {
-      v_uv = a_position * 0.5 + 0.5;
       gl_Position = vec4(a_position, 0.0, 1.0);
     }
   `;
@@ -198,11 +196,11 @@
   const noiseFragmentShaderSource = `#version 300 es
     precision highp float;
 
-    in vec2 v_uv;
     out vec4 fragColor;
 
     uniform float u_time;
     uniform vec2 u_resolution;
+    uniform float u_cellSize;
     uniform float u_waveAmplitude;
     uniform float u_waveSpeed;
     uniform float u_noiseIntensity;
@@ -336,13 +334,17 @@
     }
 
     void main() {
+      // One fragment per glyph cell. u_resolution is the canvas size in pixels,
+      // so screenUV is the cell center's position on screen.
+      vec2 screenUV = (floor(gl_FragCoord.xy) + 0.5) * u_cellSize / u_resolution;
+
       // Calculate vignette from original UV (before aspect correction) so it stays circular
       vec2 center = vec2(0.5, 0.5);
-      float dist = length(v_uv - center);
+      float dist = length(screenUV - center);
 
       // Fix aspect ratio - reveal more pattern instead of stretching
       float aspect = u_resolution.x / u_resolution.y;
-      vec2 uv = v_uv;
+      vec2 uv = screenUV;
       uv.x *= aspect;
 
       // Unified drift - all layers move together for coherent motion
@@ -398,7 +400,7 @@
       visible *= edgeFade;
 
       // Horizontal vignette - fades center, stronger at left/right edges
-      float hDist = abs(v_uv.x - 0.5); // 0 at center, 0.5 at edges
+      float hDist = abs(screenUV.x - 0.5); // 0 at center, 0.5 at edges
       float hFade = mix(1.0 - u_horizontalVignetteIntensity, 1.0, smoothstep(u_horizontalVignetteRadius * 0.1, u_horizontalVignetteRadius * 0.5, hDist));
       visible *= hFade;
 
@@ -414,11 +416,9 @@
   const glyphFragmentShaderSource = `#version 300 es
     precision highp float;
 
-    in vec2 v_uv;
     out vec4 fragColor;
 
     uniform sampler2D u_noiseTexture;
-    uniform vec2 u_resolution;
     uniform float u_cellSize;
     uniform float u_opacity;
     uniform float u_thresholds[5];
@@ -480,16 +480,13 @@
     }
 
     void main() {
-      // Calculate cell coordinates
-      vec2 cellCount = u_resolution / u_cellSize;
-      vec2 cellCoord = floor(v_uv * cellCount);
-      vec2 cellUV = (cellCoord + 0.5) / cellCount;
-
-      // Sample brightness at cell center
-      float brightness = texture(u_noiseTexture, cellUV).r;
+      // u_cellSize is a whole number of pixels and the noise texture holds one
+      // texel per cell, so each cell reads exactly its own texel.
+      vec2 cellPos = gl_FragCoord.xy / u_cellSize;
+      float brightness = texelFetch(u_noiseTexture, ivec2(floor(cellPos)), 0).r;
 
       // Get local position within cell (0-1)
-      vec2 localUV = fract(v_uv * cellCount);
+      vec2 localUV = fract(cellPos);
 
       // Get glyph value
       float glyphValue = getGlyph(brightness, localUV);
@@ -590,6 +587,7 @@
     const noiseUniforms = new UniformManager(gl, noiseProgram, [
       "u_time",
       "u_resolution",
+      "u_cellSize",
       "u_waveAmplitude",
       "u_waveSpeed",
       "u_noiseIntensity",
@@ -604,7 +602,6 @@
 
     const glyphUniforms = new UniformManager(gl, glyphProgram, [
       "u_noiseTexture",
-      "u_resolution",
       "u_cellSize",
       "u_opacity",
       "u_thresholds",
@@ -639,19 +636,18 @@
       glyphUniforms,
     } = context;
 
-    // Framebuffer and texture for noise pass (half resolution for performance)
+    // Framebuffer and texture for the noise pass: one texel per glyph cell
     let framebuffer: WebGLFramebuffer | null = null;
     let noiseTexture: WebGLTexture | null = null;
-    let noiseWidth = 0;
-    let noiseHeight = 0;
+    let gridWidth = 0;
+    let gridHeight = 0;
 
     function createFramebuffer(width: number, height: number) {
       if (framebuffer) gl.deleteFramebuffer(framebuffer);
       if (noiseTexture) gl.deleteTexture(noiseTexture);
 
-      // Half resolution for noise pass - glyph shader samples at cell centers anyway
-      noiseWidth = Math.floor(width / 2);
-      noiseHeight = Math.floor(height / 2);
+      gridWidth = Math.ceil(width / cellPx);
+      gridHeight = Math.ceil(height / cellPx);
 
       noiseTexture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, noiseTexture);
@@ -659,15 +655,15 @@
         gl.TEXTURE_2D,
         0,
         gl.RGBA,
-        noiseWidth,
-        noiseHeight,
+        gridWidth,
+        gridHeight,
         0,
         gl.RGBA,
         gl.UNSIGNED_BYTE,
         null,
       );
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
@@ -685,11 +681,12 @@
     }
 
     const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    // Whole device pixels keep glyph edges crisp at fractional dpr
+    const cellPx = Math.max(1, Math.round(settings.cellSize * dpr));
     const seed = generateSeed();
 
-    // Pre-allocated arrays for uniforms (avoid allocation in render loop)
-    const noiseResolutionVec: [number, number] = [0, 0];
-    const glyphResolutionVec: [number, number] = [0, 0];
+    // Pre-allocated array for the resolution uniform (avoid allocation in render loop)
+    const resolutionVec: [number, number] = [0, 0];
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = motionQuery.matches;
@@ -715,11 +712,8 @@
         canvasHeight = height;
         createFramebuffer(width, height);
 
-        // Update pre-allocated resolution vectors
-        noiseResolutionVec[0] = noiseWidth;
-        noiseResolutionVec[1] = noiseHeight;
-        glyphResolutionVec[0] = width;
-        glyphResolutionVec[1] = height;
+        resolutionVec[0] = width;
+        resolutionVec[1] = height;
         if (reduced && started) draw();
       }
     };
@@ -752,6 +746,7 @@
     // Set static uniforms initially
     function setStaticNoiseUniforms() {
       gl.useProgram(noiseProgram);
+      noiseUniforms.set("u_cellSize", cellPx);
       noiseUniforms.set("u_waveAmplitude", settings.waveAmplitude);
       noiseUniforms.set("u_waveSpeed", settings.waveSpeed);
       noiseUniforms.set("u_noiseIntensity", settings.noiseIntensity);
@@ -779,7 +774,7 @@
     function setStaticGlyphUniforms() {
       gl.useProgram(glyphProgram);
       glyphUniforms.set1i("u_noiseTexture", 0);
-      glyphUniforms.set("u_cellSize", settings.cellSize * dpr);
+      glyphUniforms.set("u_cellSize", cellPx);
       glyphUniforms.set("u_opacity", settings.opacity);
       glyphUniforms.set1fv("u_thresholds", settings.thresholds);
       glyphUniforms.set("u_glyphColor", settings.glyphColor);
@@ -800,15 +795,15 @@
       const time =
         ((performance.now() - startTime) / 1000) * settings.timeSpeed;
 
-      // Pass 1: Render noise to framebuffer (half resolution)
+      // Pass 1: Render noise to framebuffer (one texel per glyph cell)
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.viewport(0, 0, noiseWidth, noiseHeight);
+      gl.viewport(0, 0, gridWidth, gridHeight);
       gl.useProgram(noiseProgram);
       gl.bindVertexArray(noiseVAO);
 
       // Only dynamic uniforms in render loop
       noiseUniforms.set("u_time", time);
-      noiseUniforms.setVec2("u_resolution", noiseResolutionVec);
+      noiseUniforms.setVec2("u_resolution", resolutionVec);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -823,9 +818,6 @@
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, noiseTexture);
-
-      // Only dynamic uniforms in render loop
-      glyphUniforms.setVec2("u_resolution", glyphResolutionVec);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
