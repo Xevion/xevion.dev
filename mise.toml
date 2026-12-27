@@ -3,7 +3,7 @@ package_manager = "bun"
 
 [tools]
 bun = "1.3"
-just = "1.51.0"
+just = "1.59.0"
 
 # Project tooling
 "npm:@xevion/tempo" = "latest"
