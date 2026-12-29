@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@cf-wasm/resvg": "^0.4.0",
-    "@cf-wasm/satori": "^0.4.2",
+    "@cf-wasm/satori": "^0.6.0",
     "@floating-ui/dom": "^1.7.6",
     "@fontsource-variable/inter": "^5.2.8",
     "@fontsource-variable/schibsted-grotesk": "^5.2.8",
